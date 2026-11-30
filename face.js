@@ -6,7 +6,7 @@
 var JRFACE=(function(){
   var MODE='',READY=null,MS=400,TILES=4;
   /* しきい値（距離が小さいほど似ている。face-apiの128次元・ユークリッド距離） */
-  var SURE=0.45,CAND=0.55,GAP=0.06,MIN_FACE=24;
+  var SURE=0.40,CAND=0.52,GAP=0.08,MIN_FACE=24; /* 2026/11 きびしくした（ハコトトと同じ） */
 
   function load(v){if(READY)return READY;
     READY=new Promise(function(res){
@@ -60,7 +60,7 @@ var JRFACE=(function(){
 
   /* 見本の束：refs=[{n:名前,d:特徴,how:'手'(人が付けた)|'自'(自動)}] → 1人ごとにまとめ、平均も作る */
   function bank(refs,exclude){var by={},ex={};(exclude||[]).forEach(function(n){ex[n]=1});
-    (refs||[]).forEach(function(r){if(!r||!r.n||r.n==='対象外'||!r.d)return;var v=vec(r.d);(by[r.n]=by[r.n]||{n:r.n,v:[],w:[]}).v.push(v);by[r.n].w.push(r.how==='手'?1:0.6)});
+    (refs||[]).forEach(function(r){if(!r||!r.n||r.n==='対象外'||!r.d)return;if(r.how&&r.how!=='手')return; /* 手で付けた顔だけを見本にする（自動の名前は見本にしない） */var v=vec(r.d);(by[r.n]=by[r.n]||{n:r.n,v:[],w:[]}).v.push(v);by[r.n].w.push(1)});
     var people=Object.keys(by).map(function(n){var p=by[n],m=new Float32Array(128),sw=0;
       p.v.forEach(function(v,i){for(var j=0;j<128;j++)m[j]+=v[j]*p.w[i];sw+=p.w[i]});for(var j=0;j<128;j++)m[j]/=sw;p.mean=m;p.ex=!!ex[n];return p});
     return {people:people,size:(refs||[]).length}}
@@ -76,7 +76,7 @@ var JRFACE=(function(){
     var hard=(f.yaw||0)>0.55||(f.box&&f.box.w<40); /* 横顔・とても小さい顔は確定しない */
     var conf=Math.max(0,Math.min(100,Math.round((CAND+0.05-b1)/0.25*100-(hard?15:0))));
     if(best.ex)return {n:'',q:'',p:0}; /* 「自動の見分けから外す」子は、名前も候補も付けない */
-    if(!hard&&b1<=SURE&&b2-b1>=GAP)return {n:best.n,q:'',p:conf};
+    if(!hard&&best.v.length>=2&&b1<=SURE&&b2-b1>=GAP)return {n:best.n,q:'',p:conf}; /* 見本が1つの子は確定しない */
     if(b1<=CAND)return {n:'',q:best.n,p:conf};
     return {n:'',q:'',p:conf}}
 
