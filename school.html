@@ -56,10 +56,10 @@
   button{-webkit-tap-highlight-color:transparent;transition:transform .08s,background .15s,color .15s,box-shadow .15s}
   button:active:not(:disabled){transform:scale(.95)}
 </style></head><body>
+<div id="busy" style="display:none;position:fixed;top:10px;right:10px;z-index:8;background:#000c;color:var(--y);border:1px solid var(--y);border-radius:99px;padding:4px 10px;font-size:11px;font-weight:700">最新にしています…</div>
 <header><img src="school-logo.jpg" alt=""><div><div class="s" id="school">J.C.I.バスケットボールスクール</div><h1 id="ttl">スクール予約</h1></div></header>
 <main id="main"><div class="msg">読み込み中…</div></main>
 <div class="sheet" id="sheet"><div class="bx" id="bx"></div></div>
-<script src="https://static.line-scdn.net/liff/edge/2/sdk.js" charset="utf-8"></script>
 <script>
 /* GitHub Pages 版：画面はここ、データはGAS（doPost）。google.script.run と同じ書き方で呼べるようにする */
 var API='https://script.google.com/macros/s/AKfycbx1Jf-fjPQGcQTZyR7ONMRBSsqWY-v5_1IDxZBe4Brf77f1tQsTVISxXrfJiBihXB_v/exec',LIFF_ID='2013180813-LPVVjYLj',LINEFIRST=false;
@@ -77,15 +77,19 @@ try{DEV=localStorage.getItem('jci_dev')||'';if(!DEV){DEV='d'+Date.now().toString
 function fail(e){var t=String(e&&e.message||e);try{$('bx').innerHTML='<h3>できませんでした</h3><div class="sm">'+esc(t)+'</div><button class="go" id="cxNo">閉じる</button>';$('sheet').style.display='flex'}catch(x){alert(t)}}
 /* きょうだいの分も先に読んでおき、切り替えはすぐ出す（そのあと裏で最新にする） */
 var CACHE={},REQ=0;
-function setD(d){D=d;if(d.current){CUR=d.current;CACHE[d.current]=d;try{localStorage.setItem('jci_cur',CUR)}catch(e){}}}
+function setD(d){D=d;busy(false);if(d.current){CUR=d.current;CACHE[d.current]=d;try{localStorage.setItem('jci_cur',CUR);if(d.members)localStorage.setItem('jci_d_'+d.current,JSON.stringify(d))}catch(e){}}}
+/* 前に開いたときの画面を端末に覚えておき、開いた瞬間に出す（そのあと裏で最新にする） */
+function fromStore(id){try{var x=JSON.parse(localStorage.getItem('jci_d_'+id)||'null');return x&&x.members?x:null}catch(e){return null}}
+function busy(on){var b=$('busy');if(b)b.style.display=on?'block':'none'}
+function paint(){if($('sheet').style.display!=='flex')render()}
 function prefetch(){if(!D||!D.members)return;D.members.forEach(function(m){if(m.id===D.current||CACHE[m.id])return;
-  google.script.run.withSuccessHandler(function(d){if(d&&d.current===m.id)CACHE[m.id]=d}).withFailureHandler(function(){}).getBookingData(DEV,m.id)})}
-function load(){var my=++REQ,want=CUR;CACHE={};google.script.run.withSuccessHandler(function(d){if(my!==REQ)return;setD(d);render();prefetch()}).withFailureHandler(function(e){if(my!==REQ)return;$('main').innerHTML='<div class="msg">エラー：'+esc(e.message||e)+'</div>'}).getBookingData(DEV,want)}
-function switchKid(id){CUR=id;TAB=0;try{localStorage.setItem('jci_cur',CUR)}catch(x){}var c=CACHE[id];
+  google.script.run.withSuccessHandler(function(d){if(d&&d.current===m.id){CACHE[m.id]=d;try{if(d.members)localStorage.setItem('jci_d_'+m.id,JSON.stringify(d))}catch(e){}}}).withFailureHandler(function(){}).getBookingData(DEV,m.id)})}
+function load(){var my=++REQ,want=CUR;CACHE={};google.script.run.withSuccessHandler(function(d){if(my!==REQ)return;setD(d);render();prefetch()}).withFailureHandler(function(e){if(my!==REQ)return;busy(false);$('main').innerHTML='<div class="msg">エラー：'+esc(e.message||e)+'</div>'}).getBookingData(DEV,want)}
+function switchKid(id){CUR=id;TAB=0;try{localStorage.setItem('jci_cur',CUR)}catch(x){}var c=CACHE[id]||fromStore(id);
   /* 押した瞬間にボタンの色を変える */
   [].forEach.call(document.querySelectorAll('.kids button[data-kid]'),function(x){x.classList.toggle('on',x.dataset.kid===id)});
   if(!c){var k=document.querySelector('.kids');if(k){while(k.nextSibling)k.parentNode.removeChild(k.nextSibling);k.insertAdjacentHTML('afterend','<div class="msg">読み込み中…</div>')}else $('main').innerHTML='<div class="msg">読み込み中…</div>';load();return}
-  D=c;render();var my=++REQ;google.script.run.withSuccessHandler(function(d){if(my!==REQ||CUR!==id)return;setD(d);if(!$('sheet')||$('sheet').style.display!=='flex')render()}).withFailureHandler(function(){}).getBookingData(DEV,id)}
+  D=c;render();busy(true);var my=++REQ;google.script.run.withSuccessHandler(function(d){if(my!==REQ||CUR!==id)return;setD(d);if(!$('sheet')||$('sheet').style.display!=='flex')render()}).withFailureHandler(function(){}).getBookingData(DEV,id)}
 function gradeOpts(){return D.grades.map(function(g){return '<option>'+g+'</option>'}).join('')}
 function regForm(first){
   return '<div class="card"><h3>'+(first?'はじめに選手を登録してください':'きょうだいを追加')+'</h3><p class="help">登録した内容をスクールで確認してから、予約ページが見られるようになります（クラスは学年から決まります）。</p>'+
@@ -182,6 +186,12 @@ function showPending(){$('main').innerHTML='<div class="card wait"><div class="i
 function relogin(){try{if(sessionStorage.getItem('jci_relogin')){sessionStorage.removeItem('jci_relogin');load();return}sessionStorage.setItem('jci_relogin','1')}catch(e){}
   try{liff.logout()}catch(e){}liff.login({redirectUri:location.href})}
 function boot(){
+  var c=CUR&&fromStore(CUR);
+  if(c){D=c;CACHE[CUR]=c;render();busy(true)}
+  var sc=document.createElement('script');sc.src='https://static.line-scdn.net/liff/edge/2/sdk.js';sc.charset='utf-8';
+  sc.onload=start;sc.onerror=function(){load()};document.head.appendChild(sc);
+}
+function start(){
   if(typeof liff==='undefined'){load();return}
   liff.init({liffId:LIFF_ID}).then(function(){
     if(!liff.isLoggedIn()){if(liff.isInClient()){liff.login({redirectUri:location.href})}else load();return}
@@ -191,9 +201,9 @@ function boot(){
       try{sessionStorage.removeItem('jci_relogin')}catch(e){}
       if(r.status==='pending'){showPending();return}
       if(!r.data){load();return}
-      setD(r.data);
+      var was=!!(D&&D.members);setD(r.data);
       if(r.status==='need_link'&&!D.members){LINEFIRST=true;MODE='login'}
-      render();prefetch();
+      if(was&&D.members)paint();else render();prefetch();
     });
   }).catch(function(e){console.error(e);load()});
 }
