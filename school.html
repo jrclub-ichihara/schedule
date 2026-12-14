@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>J.C.I. スクール予約</title>
+<link rel="icon" href="logo.jpg">
+<style>
+  :root{--bg:#07070a;--card:#141411;--ink:#f6f3e6;--sub:#b3ae9b;--line:#2e2c22;--y:#ffec00;--yg:#ffec0066;--cy:#5ae8ff;color-scheme:dark}
+  *{box-sizing:border-box} html{background:var(--bg)}
+  body{margin:0;min-height:100vh;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;font-size:15px;
+    background:radial-gradient(ellipse at 50% -10%,#2a2600 0%,transparent 55%),var(--bg)}
+  header{background:#000;padding:14px 16px;display:flex;gap:12px;align-items:center;border-bottom:1.5px solid var(--y);box-shadow:0 0 22px var(--yg)}
+  header img{width:46px;border-radius:8px}header .s{font-size:11px;color:#bbb;letter-spacing:.06em}
+  header h1{margin:2px 0 0;font-size:20px;color:var(--y);font-weight:900}
+  main{max-width:560px;margin:0 auto;padding:16px 16px 60px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
+  .card h3{margin:0 0 6px;font-size:17px;color:var(--y)}
+  .help{font-size:13px;color:var(--sub);line-height:1.7;margin:0 0 8px}
+  label{display:block;font-size:13px;color:var(--sub);margin:12px 0 4px}
+  input{width:100%;font-size:16px;padding:12px;border:1px solid #3a382c;border-radius:10px;background:#0b0b08;color:var(--ink);font-family:inherit}
+  input:focus{outline:none;border-color:var(--y);box-shadow:0 0 10px var(--yg)}
+  .go{display:block;width:100%;margin-top:16px;padding:15px;border:0;border-radius:12px;background:var(--y);color:#000;font-size:17px;font-weight:900;text-align:center;text-decoration:none;box-shadow:0 0 20px var(--yg)}
+  .go:disabled{opacity:.5}
+  .lk{display:block;width:100%;margin-top:8px;padding:12px;border:0;background:none;color:var(--cy);font-weight:700;font-size:14px;text-align:center;text-decoration:none}
+  .err{color:#ff8a8a;font-weight:700;font-size:14px;margin-top:10px;min-height:1em}
+  .msg{text-align:center;color:var(--sub);padding:40px 0}
+  .ic{font-size:40px;text-align:center}
+</style>
+</head>
+<body>
+<header><img src="logo.jpg" alt=""><div><div class="s">J.C.I.バスケットボールスクール</div><h1>スクール予約</h1></div></header>
+<main id="main"><div class="msg">LINEで確認しています…</div></main>
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js" charset="utf-8"></script>
+<script>
+(function(){
+  var LIFF_ID='2013180813-LPVVjYLj';
+  var GAS='https://script.google.com/macros/s/AKfycbx1Jf-fjPQGcQTZyR7ONMRBSsqWY-v5_1IDxZBe4Brf77f1tQsTVISxXrfJiBihXB_v/exec';
+  var main=document.getElementById('main');
+  function $(i){return document.getElementById(i)}
+  function show(h){main.innerHTML=h}
+  function go(ticket){location.replace(GAS+(ticket?'?lt='+encodeURIComponent(ticket):''))}
+  var fallback='<a class="lk" href="'+GAS+'">会員コードだけで予約ページを開く</a>';
+  function fail(t){show('<div class="card"><h3>うまく開けませんでした</h3><p class="help"></p><button class="go" id="retry">もう一度</button>'+fallback+'</div>');
+    main.querySelector('.help').textContent=t;$('retry').onclick=function(){location.reload()}}
+
+  function post(body){
+    body.idToken=liff.getIDToken();
+    return fetch(GAS,{method:'POST',body:JSON.stringify(body)}).then(function(r){return r.json()});
+  }
+  /* IDトークンが古いときは、1回だけログインし直す */
+  function relogin(){
+    try{if(sessionStorage.getItem('jci_relogin')){sessionStorage.removeItem('jci_relogin');fail('LINEの確認ができませんでした。');return}sessionStorage.setItem('jci_relogin','1')}catch(e){}
+    try{liff.logout()}catch(e){}
+    liff.login({redirectUri:location.href});
+  }
+  function handle(r){
+    if(r.status==='token_error'){relogin();return}
+    try{sessionStorage.removeItem('jci_relogin')}catch(e){}
+    if(r.status==='ok'){show('<div class="msg">予約ページを開いています…</div>');go(r.ticket);return}
+    if(r.status==='pending'){show('<div class="card"><div class="ic">⏳</div><h3>登録内容を確認中です</h3><p class="help">スクールで確認が終わると、ここから予約できるようになります。しばらくしてから開き直してください。</p></div>');return}
+    if(r.status==='need_link'){linkForm(r.ticket);return}
+    fail(r.message||'エラーが起きました。');
+  }
+  function linkForm(regTicket){
+    show('<div class="card"><h3>はじめに1回だけ</h3>'+
+      '<p class="help">選手の名前と4桁の会員コードを入れると、このLINEとひもづきます。次からはLINEのメニューから開くだけで予約できます。</p>'+
+      '<p class="help">きょうだいがいる場合は、1人ずつ入れてください（2人目からは、予約ページの「＋ きょうだい」→「会員コードでログイン」でも入れられます）。</p>'+
+      '<label>選手の名前</label><input type="text" id="lName" placeholder="例：市原 太郎" autocomplete="off">'+
+      '<label>会員コード（4桁）</label><input type="text" id="lCode" inputmode="numeric" maxlength="8" autocomplete="off">'+
+      '<div class="err" id="err"></div><button class="go" id="link">ひもづけて予約ページへ</button>'+
+      '<p class="help" style="margin-top:14px">会員コードは、登録したスマホの予約ページ（選手名の下）で見られます。わからない場合は、選手のお名前をLINEで送ってください。</p></div>'+
+      '<div class="card"><h3>はじめてスクールを使う方</h3><p class="help">選手の名前・学年・所属チームなどを登録してください。確認ができしだい予約できるようになります。</p>'+
+      '<a class="go" id="reg" href="#">新しく登録する</a></div>');
+    $('reg').onclick=function(e){e.preventDefault();go(regTicket)};
+    $('link').onclick=function(){
+      var b=this,name=$('lName').value.trim(),code=$('lCode').value.trim();
+      $('err').textContent='';
+      if(!name||!code){$('err').textContent='名前と会員コードを入れてください';return}
+      b.disabled=true;b.textContent='確認中…';
+      post({action:'link',name:name,code:code}).then(function(r){
+        if(r.status==='error'){b.disabled=false;b.textContent='ひもづけて予約ページへ';$('err').textContent=r.message||'できませんでした';return}
+        handle(r);
+      }).catch(function(){b.disabled=false;b.textContent='ひもづけて予約ページへ';$('err').textContent='通信できませんでした。もう一度押してください'});
+    };
+  }
+
+  if(typeof liff==='undefined'){fail('LINEの読み込みができませんでした。');return}
+  liff.init({liffId:LIFF_ID}).then(function(){
+    if(!liff.isLoggedIn()){liff.login({redirectUri:location.href});return}
+    if(!liff.getIDToken()){relogin();return}
+    return post({action:'line'}).then(handle);
+  }).catch(function(e){console.error(e);fail('LINEの確認ができませんでした。')});
+})();
+</script>
+</body>
+</html>
