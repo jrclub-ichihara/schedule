@@ -203,3 +203,17 @@ function lineLinkRowByDevice_(device, row) {
     lineAddId_(sh, lc, lineIdsByRow_(sh, lc), row, uid);
   } catch (e) { console.warn(e); }
 }
+
+/**
+ * 取り消し：LINEで本人と確かめられた端末なら、自分の子（会員行にこのLINE IDがある子）の予約を取り消せる
+ *  （ほかの家族の予約はだめ）。LINEから開くたびに「この端末＝このLINEの人」を6時間覚えている
+ */
+function lineNamesForDevice_(device) {
+  try {
+    const uid = CacheService.getScriptCache().get('ld_' + String(device || ''));
+    if (!uid) return [];
+    const sh = memSheet_();
+    const ids = lineIdsByRow_(sh, lineCol_(sh));
+    return readMembers_().filter(x => x.status !== '停止' && (ids[x.row] || []).indexOf(uid) >= 0).map(x => x.name);
+  } catch (e) { console.warn(e); return []; }
+}
