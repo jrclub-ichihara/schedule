@@ -72,7 +72,15 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){retur
 function yen(n){return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,',')+'円'}
 try{DEV=localStorage.getItem('jci_dev')||'';if(!DEV){DEV='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,10);localStorage.setItem('jci_dev',DEV)}CUR=localStorage.getItem('jci_cur')||''}catch(e){}
 function fail(e){var t=String(e&&e.message||e);try{$('bx').innerHTML='<h3>できませんでした</h3><div class="sm">'+esc(t)+'</div><button class="go" id="cxNo">閉じる</button>';$('sheet').style.display='flex'}catch(x){alert(t)}}
-function load(){google.script.run.withSuccessHandler(function(d){D=d;if(d.current){CUR=d.current;try{localStorage.setItem('jci_cur',CUR)}catch(e){}}render()}).withFailureHandler(function(e){$('main').innerHTML='<div class="msg">エラー：'+esc(e.message||e)+'</div>'}).getBookingData(DEV,CUR)}
+/* きょうだいの分も先に読んでおき、切り替えはすぐ出す（そのあと裏で最新にする） */
+var CACHE={},REQ=0;
+function setD(d){D=d;if(d.current){CUR=d.current;CACHE[d.current]=d;try{localStorage.setItem('jci_cur',CUR)}catch(e){}}}
+function prefetch(){if(!D||!D.members)return;D.members.forEach(function(m){if(m.id===D.current||CACHE[m.id])return;
+  google.script.run.withSuccessHandler(function(d){if(d&&d.current===m.id)CACHE[m.id]=d}).withFailureHandler(function(){}).getBookingData(DEV,m.id)})}
+function load(){var my=++REQ,want=CUR;CACHE={};google.script.run.withSuccessHandler(function(d){if(my!==REQ)return;setD(d);render();prefetch()}).withFailureHandler(function(e){if(my!==REQ)return;$('main').innerHTML='<div class="msg">エラー：'+esc(e.message||e)+'</div>'}).getBookingData(DEV,want)}
+function switchKid(id){CUR=id;TAB=0;try{localStorage.setItem('jci_cur',CUR)}catch(x){}var c=CACHE[id];
+  if(!c){$('main').innerHTML='<div class="msg">読み込み中…</div>';load();return}
+  D=c;render();var my=++REQ;google.script.run.withSuccessHandler(function(d){if(my!==REQ||CUR!==id)return;setD(d);if(!$('sheet')||$('sheet').style.display!=='flex')render()}).withFailureHandler(function(){}).getBookingData(DEV,id)}
 function gradeOpts(){return D.grades.map(function(g){return '<option>'+g+'</option>'}).join('')}
 function regForm(first){
   return '<div class="card"><h3>'+(first?'はじめに選手を登録してください':'きょうだいを追加')+'</h3><p class="help">登録した内容をスクールで確認してから、予約ページが見られるようになります（クラスは学年から決まります）。</p>'+
@@ -152,7 +160,7 @@ document.addEventListener('click',function(e){
   if(b.id==='back'){MODE='';render();return}
   if(b.id==='login'){b.disabled=true;google.script.run.withSuccessHandler(function(){MODE='';CUR='';load()}).withFailureHandler(function(x){b.disabled=false;fail(x)}).loginMember($('lName').value,$('lCode').value,DEV);return}
   if(b.id==='addKid'){MODE='reg';$('main').innerHTML=regForm(false);return}
-  if(b.dataset.kid){CUR=b.dataset.kid;TAB=0;try{localStorage.setItem('jci_cur',CUR)}catch(x){}load();return}
+  if(b.dataset.kid){switchKid(b.dataset.kid);return}
   if(b.dataset.tab!==undefined){TAB=Number(b.dataset.tab);render();return}
   if(b.dataset.key){var C=D.classes[TAB];var s=C.slots.filter(function(x){return x.key===b.dataset.key})[0];if(s&&s.open)form(C,s);return}
   if(b.dataset.cancel){var mm=(D.mine||[]).filter(function(x){return x.id===b.dataset.cancel})[0]||{};
@@ -178,9 +186,9 @@ function boot(){
       try{sessionStorage.removeItem('jci_relogin')}catch(e){}
       if(r.status==='pending'){showPending();return}
       if(!r.data){load();return}
-      D=r.data;if(D.current){CUR=D.current;try{localStorage.setItem('jci_cur',CUR)}catch(e){}}
+      setD(r.data);
       if(r.status==='need_link'&&!D.members){LINEFIRST=true;MODE='login'}
-      render();
+      render();prefetch();
     });
   }).catch(function(e){console.error(e);load()});
 }
