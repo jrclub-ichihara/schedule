@@ -16,15 +16,27 @@ const LINE_HEAD = 'LINE ID';
 const LINE_TICKET_SEC = 300;   // 使い捨ての番号の有効時間（秒）
 const LINE_DEV_SEC = 21600;    // この端末＝このLINEの人、を覚えておく時間（秒）。新規登録・会員コードのログインでLINE IDを付けるため
 
-/** 入口ページ（GitHub Pages）から呼ばれる */
+/** GitHub Pages の予約ページ（school.html）から呼ばれる */
 function doPost(e) {
   let res;
-  try {
-    const p = JSON.parse((e && e.postData && e.postData.contents) || '{}');
-    res = lineApi_(p);
-  } catch (err) {
-    console.warn(err);
-    res = { status: 'error', message: 'うまくいきませんでした。もう一度開き直してください' };
+  let p = {};
+  try { p = JSON.parse((e && e.postData && e.postData.contents) || '{}'); } catch (err) {}
+  if (p.fn) {
+    // 予約ページの google.script.run と同じ関数だけ（管理用の関数は呼べない）
+    const fns = { getBookingData: getBookingData, registerMember: registerMember, loginMember: loginMember, book: book, cancelBooking: cancelBooking };
+    try {
+      if (!Object.prototype.hasOwnProperty.call(fns, p.fn)) throw new Error('使えない操作です');
+      res = { result: fns[p.fn].apply(null, Array.isArray(p.args) ? p.args.slice(0, 6) : []) };
+    } catch (err) {
+      res = { error: String((err && err.message) || err) };
+    }
+  } else {
+    try {
+      res = lineApi_(p);
+    } catch (err) {
+      console.warn(err);
+      res = { status: 'error', message: 'うまくいきませんでした。もう一度開き直してください' };
+    }
   }
   return ContentService.createTextOutput(JSON.stringify(res)).setMimeType(ContentService.MimeType.JSON);
 }
@@ -32,12 +44,19 @@ function doPost(e) {
 /** LINEの検証APIでIDトークンを確かめて、LINEの userId を返す（だめなら ''） */
 function lineVerify_(idToken) {
   if (!idToken || idToken.length > 4000) return '';
+  // 同じIDトークンは10分だけ覚えておく（毎回LINEに聞きに行かないで速くする）
+  const cache = CacheService.getScriptCache();
+  const ck = 'lv_' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, idToken)).slice(0, 43);
+  const hit = cache.get(ck);
+  if (hit) return hit;
   const r = UrlFetchApp.fetch('https://api.line.me/oauth2/v2.1/verify', {
     method: 'post', payload: { id_token: idToken, client_id: LINE_CHANNEL_ID }, muteHttpExceptions: true
   });
   if (r.getResponseCode() !== 200) return '';
   const j = JSON.parse(r.getContentText());
   if (j.iss !== 'https://access.line.me' || String(j.aud) !== LINE_CHANNEL_ID || !j.sub) return '';
+  const left = Number(j.exp) * 1000 - Date.now();
+  if (left > 30000) cache.put(ck, String(j.sub), Math.min(600, Math.floor(left / 1000) - 10));
   return String(j.sub);
 }
 
@@ -94,6 +113,7 @@ function lineApi_(p) {
   const uid = lineVerify_(String(p.idToken || ''));
   if (!uid) return { status: 'token_error' };
   const cache = CacheService.getScriptCache();
+  if (p.action === 'boot') return lineBoot_(uid, p);
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
@@ -119,6 +139,34 @@ function lineApi_(p) {
   } finally {
     lock.releaseLock();
   }
+}
+
+/**
+ * GitHub Pages の予約ページをLINEから開いたとき：1回の通信で
+ *  LINEの確認 → この端末を「承認」の子に結びつける → 日程を返す
+ */
+function lineBoot_(uid, p) {
+  const dev = String(p.device || ''), cur = String(p.cur || '');
+  if (!/^[A-Za-z0-9]{4,60}$/.test(dev)) return { status: 'error', message: 'このブラウザでは使えません' };
+  CacheService.getScriptCache().put('ld_' + dev, uid, LINE_DEV_SEC); // 新規登録・会員コードのログインでLINE IDを付けるため
+  let ok = [], pending = false;
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const sh = memSheet_();
+    const ids = lineIdsByRow_(sh, lineCol_(sh));
+    const mine = readMembers_().filter(x => (ids[x.row] || []).indexOf(uid) >= 0);
+    ok = mine.filter(x => x.status === '承認');
+    pending = mine.some(x => x.status === '承認待ち');
+    ok.forEach(x => {
+      if (x.devices.indexOf(dev) < 0) sh.getRange(x.row, 10).setValue(x.devices.concat([dev]).slice(-8).join(','));
+    });
+  } finally {
+    lock.releaseLock();
+  }
+  if (ok.length) return { status: 'ok', data: getBookingData(dev, ok.some(x => x.code === cur) ? cur : ok[0].code) };
+  if (pending) return { status: 'pending' };
+  return { status: 'need_link', data: getBookingData(dev, cur) };
 }
 
 /** 予約ページ（…/exec?lt=番号）から呼ばれる：この端末を、そのLINEの人の「承認」の子に結びつける */

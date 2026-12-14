@@ -1,98 +1,188 @@
-<!DOCTYPE html>
-<html lang="ja">
-<head>
-<meta charset="utf-8">
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <title>J.C.I. スクール予約</title>
-<link rel="icon" href="logo.jpg">
+<link rel="icon" href="school-logo.jpg">
+<link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@600&family=M+PLUS+Rounded+1c:wght@700;900&display=swap" rel="stylesheet">
 <style>
-  :root{--bg:#07070a;--card:#141411;--ink:#f6f3e6;--sub:#b3ae9b;--line:#2e2c22;--y:#ffec00;--yg:#ffec0066;--cy:#5ae8ff;color-scheme:dark}
+  /* 夜の体育館：黒地に黄色のネオン。文字は読みやすく、ボタンは大きく */
+  :root{--bg:#07070a;--card:#141411;--card2:#1c1b17;--ink:#f6f3e6;--sub:#b3ae9b;--line:#2e2c22;--y:#ffec00;--yg:#ffec0066;--cy:#5ae8ff;--pk:#ff8ad8;--gr:#62ff9f;color-scheme:dark}
   *{box-sizing:border-box} html{background:var(--bg)}
   body{margin:0;min-height:100vh;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;font-size:15px;
-    background:radial-gradient(ellipse at 50% -10%,#2a2600 0%,transparent 55%),var(--bg)}
-  header{background:#000;padding:14px 16px;display:flex;gap:12px;align-items:center;border-bottom:1.5px solid var(--y);box-shadow:0 0 22px var(--yg)}
-  header img{width:46px;border-radius:8px}header .s{font-size:11px;color:#bbb;letter-spacing:.06em}
-  header h1{margin:2px 0 0;font-size:20px;color:var(--y);font-weight:900}
+    background:radial-gradient(ellipse at 50% -10%,#2a2600 0%,transparent 55%),linear-gradient(#ffffff08 1px,transparent 1px) 0 0/30px 30px,linear-gradient(90deg,#ffffff08 1px,transparent 1px) 0 0/30px 30px,var(--bg)}
+  header{background:#000;color:#fff;padding:14px 16px;display:flex;gap:12px;align-items:center;position:relative;overflow:hidden;border-bottom:1.5px solid var(--y);box-shadow:0 0 22px var(--yg)}
+  header:after{content:"";position:absolute;right:-30px;top:-40px;width:60px;height:160px;background:var(--y);transform:rotate(28deg);box-shadow:0 0 30px var(--y)}
+  header img{width:46px;border-radius:8px;box-shadow:0 0 14px var(--yg)}header .s{font-size:11px;color:#bbb;letter-spacing:.06em}
+  header h1{margin:2px 0 0;font-size:20px;color:var(--y);font-family:"M PLUS Rounded 1c",sans-serif;font-weight:900;text-shadow:0 0 12px var(--yg)}
   main{max-width:560px;margin:0 auto;padding:16px 16px 60px}
   .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
   .card h3{margin:0 0 6px;font-size:17px;color:var(--y)}
-  .help{font-size:13px;color:var(--sub);line-height:1.7;margin:0 0 8px}
-  label{display:block;font-size:13px;color:var(--sub);margin:12px 0 4px}
-  input{width:100%;font-size:16px;padding:12px;border:1px solid #3a382c;border-radius:10px;background:#0b0b08;color:var(--ink);font-family:inherit}
-  input:focus{outline:none;border-color:var(--y);box-shadow:0 0 10px var(--yg)}
-  .go{display:block;width:100%;margin-top:16px;padding:15px;border:0;border-radius:12px;background:var(--y);color:#000;font-size:17px;font-weight:900;text-align:center;text-decoration:none;box-shadow:0 0 20px var(--yg)}
-  .go:disabled{opacity:.5}
-  .lk{display:block;width:100%;margin-top:8px;padding:12px;border:0;background:none;color:var(--cy);font-weight:700;font-size:14px;text-align:center;text-decoration:none}
-  .err{color:#ff8a8a;font-weight:700;font-size:14px;margin-top:10px;min-height:1em}
-  .msg{text-align:center;color:var(--sub);padding:40px 0}
-  .ic{font-size:40px;text-align:center}
-</style>
-</head>
-<body>
-<header><img src="logo.jpg" alt=""><div><div class="s">J.C.I.バスケットボールスクール</div><h1>スクール予約</h1></div></header>
-<main id="main"><div class="msg">LINEで確認しています…</div></main>
+  .kids{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.kids button{border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:10px 14px;font-weight:700;font-size:14px;color:var(--sub);min-height:44px}
+  .kids button.on{background:var(--y);border-color:var(--y);color:#000;box-shadow:0 0 16px var(--yg)}.kids .add{border-style:dashed}
+  .tabs{display:flex;gap:8px;margin-bottom:12px}.tabs button{flex:1;border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:12px 0;font-weight:800;font-size:15px;color:var(--sub);min-height:48px}
+  .tabs button.on{background:var(--y);border-color:var(--y);color:#000;box-shadow:0 0 18px var(--yg)}
+  .fee{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;gap:10px;margin-bottom:12px}
+  .fee div{flex:1;text-align:center}.fee small{display:block;font-size:11px;color:var(--sub);letter-spacing:.08em}.fee b{font-family:Oswald,Impact,sans-serif;font-size:26px;color:var(--y);text-shadow:0 0 10px var(--yg)}
+  .help{font-size:13px;color:var(--sub);line-height:1.7;margin:0 0 12px}
+  .sl{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;display:flex;align-items:center;gap:12px;transition:border-color .2s,box-shadow .2s}
+  .sl:not(.off){border-color:#ffec0040}.sl:not(.off):hover{border-color:var(--y);box-shadow:0 0 16px #ffec0033}
+  .sl.off{opacity:.45}.dt{width:64px;text-align:center;border-right:1px solid var(--line);padding-right:10px}
+  .dt b{display:block;font-family:Oswald,Impact,sans-serif;font-size:24px;line-height:1;color:#fff}.dt span{font-size:12px;color:var(--sub)}
+  .dt.we b{color:#ff8a9a}.in{flex:1;min-width:0}.tm{font-weight:800;font-size:16px}.pl{font-size:13px;color:var(--sub);margin-top:3px;overflow-wrap:anywhere}.pl a{color:var(--cy);font-weight:700;text-decoration:none}
+  .lf{font-size:12px;color:var(--gr);font-weight:700;margin-top:3px}
+  .bt{border:0;border-radius:999px;background:var(--y);color:#000;font-weight:900;padding:12px 16px;font-size:14px;white-space:nowrap;min-height:46px;box-shadow:0 0 16px var(--yg)}.bt:disabled{background:#2e2c22;color:#777;box-shadow:none}
+  .my{background:var(--card);border:1.5px solid var(--cy);border-radius:14px;padding:14px;margin-bottom:14px;box-shadow:0 0 18px #5ae8ff33}
+  .my>b{color:var(--cy);font-size:15px;display:block;margin-bottom:4px;font-family:"M PLUS Rounded 1c",sans-serif;font-weight:900}
+  .my .nt{font-size:12px;color:var(--sub);margin-bottom:6px}
+  .my .r{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+  .my .r .w{min-width:0;flex:1}.my .r .d{font-weight:800;font-size:15px}.my .r .x{font-size:12px;color:var(--sub);margin-top:2px;overflow-wrap:anywhere}.my .r .x a{color:var(--cy);text-decoration:none;font-weight:700}
+  .my .tg{display:inline-block;font-size:11px;font-weight:800;border-radius:99px;padding:1px 8px;margin-right:6px;color:#000;background:var(--y)}.my .tg.k{background:var(--pk)}
+  .my button{background:none;border:1.5px solid #555;color:#ddd;border-radius:999px;padding:8px 12px;font-size:12px;min-height:38px;white-space:nowrap}
+  .my .lock{font-size:11px;color:#777;white-space:nowrap}
+  label{display:block;font-size:13px;color:var(--sub);margin:12px 0 4px} input[type=text],input[type=password],select,textarea{width:100%;font-size:16px;padding:12px;border:1px solid #3a382c;border-radius:10px;background:#0b0b08;color:var(--ink);font-family:inherit}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--y);box-shadow:0 0 10px var(--yg)}
+  .chk{display:flex;gap:10px;align-items:center;font-size:15px;margin-top:12px;color:var(--ink)}.chk input{width:22px;height:22px;accent-color:#ffec00}
+  .tdone{margin-top:12px;font-size:13px;color:var(--sub);background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px}
+  .go{width:100%;margin-top:16px;padding:15px;border:0;border-radius:12px;background:var(--y);color:#000;font-size:17px;font-weight:900;box-shadow:0 0 20px var(--yg)}.go:disabled{opacity:.5}
+  .lk{width:100%;margin-top:8px;padding:12px;border:0;background:none;color:var(--cy);font-weight:700;font-size:14px}
+  .mcode{font-size:12px;color:var(--sub);margin:-6px 0 14px;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline}.mcode b{font-family:Oswald,Impact,sans-serif;font-size:18px;letter-spacing:.15em;color:var(--y)}.mcode span{font-size:11px;color:#777}
+  .wait{text-align:center;padding:24px 10px}.wait .ic{font-size:40px}.wait .cd{font-family:Oswald,Impact,sans-serif;font-size:32px;letter-spacing:.2em;margin:6px 0;color:var(--y);text-shadow:0 0 12px var(--yg)}
+  .sheet{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:flex-end;z-index:9}.sheet .bx{background:var(--card);border-top:1.5px solid var(--y);box-shadow:0 -6px 30px var(--yg);width:100%;max-width:560px;margin:0 auto;border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));max-height:92vh;overflow-y:auto}
+  .bx h3{margin:0 0 4px;color:var(--y);font-size:19px}.bx .sm{font-size:13px;color:var(--sub);margin-bottom:6px}.bx .sm b{color:var(--ink)}.bx a{color:var(--cy)!important}
+  .cl{width:100%;margin-top:6px;padding:12px;border:0;background:none;color:var(--sub);font-size:14px}
+  .done{text-align:center;padding:20px 0}.done .big{font-family:Oswald,Impact,sans-serif;font-size:38px;color:var(--y);text-shadow:0 0 14px var(--yg)}.msg{text-align:center;color:var(--sub);padding:30px 0}
+</style></head><body>
+<header><img src="school-logo.jpg" alt=""><div><div class="s" id="school">J.C.I.バスケットボールスクール</div><h1 id="ttl">スクール予約</h1></div></header>
+<main id="main"><div class="msg">読み込み中…</div></main>
+<div class="sheet" id="sheet"><div class="bx" id="bx"></div></div>
 <script src="https://static.line-scdn.net/liff/edge/2/sdk.js" charset="utf-8"></script>
 <script>
-(function(){
-  var LIFF_ID='2013180813-LPVVjYLj';
-  var GAS='https://script.google.com/macros/s/AKfycbx1Jf-fjPQGcQTZyR7ONMRBSsqWY-v5_1IDxZBe4Brf77f1tQsTVISxXrfJiBihXB_v/exec';
-  var main=document.getElementById('main');
-  function $(i){return document.getElementById(i)}
-  function show(h){main.innerHTML=h}
-  function go(ticket){location.replace(GAS+(ticket?'?lt='+encodeURIComponent(ticket):''))}
-  var fallback='<a class="lk" href="'+GAS+'">会員コードだけで予約ページを開く</a>';
-  function fail(t){show('<div class="card"><h3>うまく開けませんでした</h3><p class="help"></p><button class="go" id="retry">もう一度</button>'+fallback+'</div>');
-    main.querySelector('.help').textContent=t;$('retry').onclick=function(){location.reload()}}
-
-  function post(body){
-    body.idToken=liff.getIDToken();
-    return fetch(GAS,{method:'POST',body:JSON.stringify(body)}).then(function(r){return r.json()});
-  }
-  /* IDトークンが古いときは、1回だけログインし直す */
-  function relogin(){
-    try{if(sessionStorage.getItem('jci_relogin')){sessionStorage.removeItem('jci_relogin');fail('LINEの確認ができませんでした。');return}sessionStorage.setItem('jci_relogin','1')}catch(e){}
-    try{liff.logout()}catch(e){}
-    liff.login({redirectUri:location.href});
-  }
-  function handle(r){
-    if(r.status==='token_error'){relogin();return}
-    try{sessionStorage.removeItem('jci_relogin')}catch(e){}
-    if(r.status==='ok'){show('<div class="msg">予約ページを開いています…</div>');go(r.ticket);return}
-    if(r.status==='pending'){show('<div class="card"><div class="ic">⏳</div><h3>登録内容を確認中です</h3><p class="help">スクールで確認が終わると、ここから予約できるようになります。しばらくしてから開き直してください。</p></div>');return}
-    if(r.status==='need_link'){linkForm(r.ticket);return}
-    fail(r.message||'エラーが起きました。');
-  }
-  function linkForm(regTicket){
-    show('<div class="card"><h3>はじめに1回だけ</h3>'+
-      '<p class="help">選手の名前と4桁の会員コードを入れると、このLINEとひもづきます。次からはLINEのメニューから開くだけで予約できます。</p>'+
-      '<p class="help">きょうだいがいる場合は、1人ずつ入れてください（2人目からは、予約ページの「＋ きょうだい」→「会員コードでログイン」でも入れられます）。</p>'+
-      '<label>選手の名前</label><input type="text" id="lName" placeholder="例：市原 太郎" autocomplete="off">'+
-      '<label>会員コード（4桁）</label><input type="text" id="lCode" inputmode="numeric" maxlength="8" autocomplete="off">'+
-      '<div class="err" id="err"></div><button class="go" id="link">ひもづけて予約ページへ</button>'+
-      '<p class="help" style="margin-top:14px">会員コードは、登録したスマホの予約ページ（選手名の下）で見られます。わからない場合は、選手のお名前をLINEで送ってください。</p></div>'+
-      '<div class="card"><h3>はじめてスクールを使う方</h3><p class="help">選手の名前・学年・所属チームなどを登録してください。確認ができしだい予約できるようになります。</p>'+
-      '<a class="go" id="reg" href="#">新しく登録する</a></div>');
-    $('reg').onclick=function(e){e.preventDefault();go(regTicket)};
-    $('link').onclick=function(){
-      var b=this,name=$('lName').value.trim(),code=$('lCode').value.trim();
-      $('err').textContent='';
-      if(!name||!code){$('err').textContent='名前と会員コードを入れてください';return}
-      b.disabled=true;b.textContent='確認中…';
-      post({action:'link',name:name,code:code}).then(function(r){
-        if(r.status==='error'){b.disabled=false;b.textContent='ひもづけて予約ページへ';$('err').textContent=r.message||'できませんでした';return}
-        handle(r);
-      }).catch(function(){b.disabled=false;b.textContent='ひもづけて予約ページへ';$('err').textContent='通信できませんでした。もう一度押してください'});
-    };
-  }
-
-  if(typeof liff==='undefined'){fail('LINEの読み込みができませんでした。');return}
+/* GitHub Pages 版：画面はここ、データはGAS（doPost）。google.script.run と同じ書き方で呼べるようにする */
+var API='https://script.google.com/macros/s/AKfycbx1Jf-fjPQGcQTZyR7ONMRBSsqWY-v5_1IDxZBe4Brf77f1tQsTVISxXrfJiBihXB_v/exec',LIFF_ID='2013180813-LPVVjYLj',LINEFIRST=false;
+function api(body){return fetch(API,{method:'POST',body:JSON.stringify(body)}).then(function(r){if(!r.ok)throw new Error('通信できませんでした（'+r.status+'）');return r.json()})}
+var google={script:{}};
+Object.defineProperty(google.script,'run',{get:function(){var ok=null,ng=null,o={withSuccessHandler:function(h){ok=h;return o},withFailureHandler:function(h){ng=h;return o}};
+  ['getBookingData','registerMember','loginMember','book','cancelBooking'].forEach(function(n){o[n]=function(){var a=[].slice.call(arguments);
+    api({fn:n,args:a}).then(function(j){if(j.error)throw new Error(j.error);ok&&ok(j.result)}).catch(function(e){if(ng)ng(e);else alert(e.message||e)})}});
+  return o}});
+var D=null,DEV='',CUR='',TAB=0,MODE='';
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function yen(n){return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,',')+'円'}
+try{DEV=localStorage.getItem('jci_dev')||'';if(!DEV){DEV='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,10);localStorage.setItem('jci_dev',DEV)}CUR=localStorage.getItem('jci_cur')||''}catch(e){}
+function fail(e){var t=String(e&&e.message||e);try{$('bx').innerHTML='<h3>できませんでした</h3><div class="sm">'+esc(t)+'</div><button class="go" id="cxNo">閉じる</button>';$('sheet').style.display='flex'}catch(x){alert(t)}}
+function load(){google.script.run.withSuccessHandler(function(d){D=d;if(d.current){CUR=d.current;try{localStorage.setItem('jci_cur',CUR)}catch(e){}}render()}).withFailureHandler(function(e){$('main').innerHTML='<div class="msg">エラー：'+esc(e.message||e)+'</div>'}).getBookingData(DEV,CUR)}
+function gradeOpts(){return D.grades.map(function(g){return '<option>'+g+'</option>'}).join('')}
+function regForm(first){
+  return '<div class="card"><h3>'+(first?'はじめに選手を登録してください':'きょうだいを追加')+'</h3><p class="help">登録した内容をスクールで確認してから、予約ページが見られるようになります（クラスは学年から決まります）。</p>'+
+  '<label>選手の名前</label><input type="text" id="rName" placeholder="例：市原 太郎">'+
+  '<label>ふりがな</label><input type="text" id="rKana" placeholder="例：いちはら たろう">'+
+  '<label>学年</label><select id="rGrade">'+gradeOpts()+'</select>'+
+  '<label>所属チーム</label><input type="text" id="rTeam">'+
+  '<label>保護者のLINE名（ご連絡用）</label><input type="text" id="rLine">'+
+  '<button class="go" id="reg">登録する</button>'+
+  '<button class="lk" id="toLogin">すでに登録済みの方（会員コードをお持ちの方）</button>'+(first?'':'<button class="cl" id="back">もどる</button>')+'</div>';
+}
+function loginForm(){
+  return '<div class="card"><h3>会員コードでログイン</h3>'+(LINEFIRST?'<p class="help" style="color:var(--y);font-weight:700">はじめに1回だけ：選手の名前と会員コードを入れると、このLINEとひもづきます。次からはLINEのメニューから開くだけで予約できます。きょうだいは1人ずつ入れてください。</p>':'')+'<p class="help">別のスマホで登録した方は、登録したときの名前と4桁の会員コードを入れてください。</p><p class="help">会員コードは、登録したスマホの予約ページ（選手名の下）で確認できます。<br>わからない場合は、<b style="color:var(--y)">選手のお名前をLINEで送ってください</b>。お知らせします。</p>'+
+  '<label>選手の名前</label><input type="text" id="lName"><label>会員コード（4桁）</label><input type="text" id="lCode" inputmode="numeric">'+
+  '<button class="go" id="login">ログイン</button><button class="cl" id="back">もどる</button></div>';
+}
+function render(){
+  var h='';
+  if(MODE==='reg'||D.needRegister&&MODE!=='login'){$('main').innerHTML=regForm(!!D.needRegister);return}
+  if(MODE==='login'){$('main').innerHTML=loginForm();return}
+  $('school').textContent=D.school||'J.C.I.バスケットボールスクール';
+  h+='<div class="kids">'+D.members.map(function(m){return '<button data-kid="'+esc(m.id)+'" class="'+(m.id===D.current?'on':'')+'">'+esc(m.name)+(m.status==='承認'?'':'（確認中）')+'</button>'}).join('')+'<button class="add" id="addKid">＋ きょうだい</button></div>';
+  (function(){var me=D.members.filter(function(m){return m.id===D.current})[0];if(me)h+='<div class="mcode">'+esc(me.name)+'の会員コード：<b>'+esc(me.id)+'</b><span>別のスマホで予約するときに使います</span></div>'})();
+  if(D.pending){var me=D.members.filter(function(m){return m.id===D.current})[0];
+    h+='<div class="card wait"><div class="ic">⏳</div><b>登録内容を確認中です</b><p class="help">スクールで確認が終わると、このページで予約できるようになります。<br>しばらくしてから開き直してください。</p><div class="help">会員コード（別のスマホで使うときに必要です）</div><div class="cd">'+esc(me?me.id:'')+'</div></div>';
+    $('main').innerHTML=h;return}
+  if(D.mine&&D.mine.length) h+='<div class="my"><b>予約している日程（'+D.mine.length+'件）</b><div class="nt">'+esc(D.cancelNote||'')+'</div>'+D.mine.map(function(m){
+    return '<div class="r"><div class="w"><div class="d">'+esc(m.md)+'　'+esc(m.start)+'〜'+esc(m.end)+'</div><div class="x"><span class="tg'+(m.cls==='個別'?' k':'')+'">'+esc(m.cls)+(m.trial?'・体験':'')+'</span>'+esc(m.name)+(m.pair?'＋'+esc(m.pair):'')+(m.cls==='個別'?'（'+m.n+'人）':'')+'　'+(m.map?'<a href="'+esc(m.map)+'" target="_blank">📍'+esc(m.place)+'</a>':esc(m.place))+'</div>'+(m.theme?'<div class="x">テーマ：'+esc(m.theme)+'</div>':'')+'</div>'+
+      (m.canCancel?'<button data-cancel="'+esc(m.id)+'">取り消す</button>':'<span class="lock">取消不可</span>')+'</div>'}).join('')+'</div>';
+  h+='<div class="tabs">'+D.classes.map(function(c,i){return '<button data-tab="'+i+'" class="'+(i===TAB?'on':'')+'">'+esc(c.cls)+(c.cls==='個別'?'レッスン':'クラス')+'</button>'}).join('')+'</div>';
+  var C=D.classes[TAB];
+  var meNow=D.members.filter(function(m){return m.id===D.current})[0]||{};
+  h+='<div class="fee"><div><small>'+(C.cls==='個別'?'1回（何人でも）':'料金（1回）')+'</small><b>'+yen(C.fee)+'</b></div>'+(C.cls==='個別'?'<div><small>1グループ</small><b>1〜5人</b></div>':'')+(C.cls!=='個別'&&!meNow.trialDone?'<div><small>体験（初回1回だけ）</small><b>'+yen(D.trialFee)+'</b></div>':'')+'</div>';
+  h+='<p class="help">'+(C.cls==='個別'?'土日のスクールの時間のうち、まだ空いている枠に申し込めます。本田コーチが指導します。<br>友だち・きょうだい・チームメイトと<b>最大5人まで</b>一緒に受けられます（男女問わずOK・チーム単位の大人数は不可）。<br>料金は<b>何人でも1回'+yen(C.fee)+'</b>。代表の方がまとめてお支払いください（グループ内の割り方は自由です）。当日お休みの方がいても料金は変わりません。<br>申し込みのときに「教わりたいテーマ」を決めて入力してください。':'参加したい日の「予約する」を押してください。場所を押すと地図が開きます。')+'</p>';
+  if(!C.slots.length) h+='<div class="msg">今、予約できる日程はありません</div>';
+  h+=C.slots.map(function(s){var we=s.w==='土'||s.w==='日';return '<div class="sl'+(s.open?'':' off')+'"><div class="dt'+(we?' we':'')+'"><b>'+esc(s.md.replace(/\(.*\)/,''))+'</b><span>'+esc(s.w)+'曜</span></div>'+
+    '<div class="in"><div class="tm">'+esc(s.start)+'〜'+esc(s.end)+'</div><div class="pl">'+(s.map?'<a href="'+esc(s.map)+'" target="_blank">📍'+esc(s.place)+'</a>':esc(s.place))+'</div>'+
+    (s.open&&s.left!=null?'<div class="lf">残り'+s.left+'名</div>':'')+(s.open?'':'<div class="pl">'+esc(s.reason)+'</div>')+'</div>'+
+    '<button class="bt" data-key="'+esc(s.key)+'"'+(s.open?'':' disabled')+'>'+(s.open?(C.cls==='個別'?'申し込む':'予約する'):'受付終了')+'</button></div>'}).join('');
+  $('main').innerHTML=h;
+}
+function form(C,s){
+  var me=D.members.filter(function(m){return m.id===D.current})[0];
+  $('bx').innerHTML='<h3>'+esc(s.md)+' '+esc(s.start)+'〜'+esc(s.end)+'</h3><div class="sm">'+esc(C.cls)+'　'+esc(s.place)+'　'+yen(C.fee)+'</div><div class="sm">選手：<b>'+esc(me.name)+'</b>（'+esc(me.grade)+'）</div>'+
+  (s.embed?'<iframe src="'+esc(s.embed)+'" style="width:100%;height:170px;border:0;border-radius:10px;margin-top:6px" loading="lazy"></iframe><a href="'+esc(s.map)+'" target="_blank" style="font-size:12px;color:#2f6fb3;font-weight:700;text-decoration:none">📍 地図アプリで開く</a>':'')+
+  (C.cls!=='個別'?(me.trialDone?'<div class="tdone">体験は済んでいるので、1回'+yen(C.fee)+'です</div>':'<label class="chk"><input type="checkbox" id="fTrial">初めての体験（'+yen(D.trialFee)+'・1回だけ）</label>'):'')+
+  (C.cls==='個別'?'<label>受ける人数（申し込む子も入れて）</label><select id="fCount">'+[1,2,3,4,5].map(function(n){return '<option value="'+n+'">'+n+'人</option>'}).join('')+'</select><div id="pBox"></div>'+
+    '<div class="sm" id="feeNow" style="margin-top:10px"></div>'+
+    '<label>教わりたいテーマ（必須）</label><textarea id="fTheme" rows="2" placeholder="例：1on1で抜き切るドリブル、レイアップの左手、シュートフォーム"></textarea>':'')+
+  '<label>連絡事項（任意）</label><textarea id="fNote" rows="2"></textarea><button class="go" id="go">この内容で予約する</button><button class="cl" id="cl">やめる</button>';
+  $('sheet').style.display='flex';
+  $('cl').onclick=function(){$('sheet').style.display='none'};
+  function perHead(n){var v=Math.ceil(C.fee/n);return (C.fee%n?'約':'')+yen(v)}
+  function drawGroup(){var n=+$('fCount').value,old=[];
+    for(var i=2;i<=5;i++){var a=$('pN'+i),g=$('pG'+i);if(a)old[i]={n:a.value,g:g.value}}
+    var h='';for(var i=2;i<=n;i++){h+='<div class="tdone" style="margin-top:10px"><b>'+i+'人目</b><label>お名前</label><input type="text" id="pN'+i+'" placeholder="例：市原 次郎"><label>学年</label><select id="pG'+i+'"><option value="">選んでください</option>'+gradeOpts()+'</select></div>'}
+    $('pBox').innerHTML=h+(n>1?'<div class="help" style="margin-top:6px">一緒に受ける子は会員登録していなくても大丈夫です。みんな同じテーマで指導します</div>':'');
+    for(var i=2;i<=n;i++){if(old[i]){$('pN'+i).value=old[i].n;$('pG'+i).value=old[i].g}}
+    $('feeNow').innerHTML='料金：<b>1回'+yen(C.fee)+'</b>'+(n>1?'（'+n+'人なら1人あたり'+perHead(n)+'）':'')+'<br>代表の方がまとめてお支払いください。当日お休みの方がいても'+yen(C.fee)+'のままです'}
+  if($('fCount')){$('fCount').onchange=drawGroup;drawGroup()}
+  $('go').onclick=function(){var f={trial:$('fTrial')?$('fTrial').checked:false,note:$('fNote').value};
+    if($('fCount')){var n=+$('fCount').value;f.partners=[];['fTheme','pN2','pN3','pN4','pN5'].forEach(function(i){if($(i))$(i).style.borderColor=''});
+      for(var i=2;i<=n;i++){var pn=$('pN'+i).value;if(!pn.trim()){$('pN'+i).focus();$('pN'+i).style.borderColor='#ff5a5a';return}f.partners.push({name:pn,grade:$('pG'+i).value})}
+      f.theme=$('fTheme').value;if(!f.theme.trim()){$('fTheme').focus();$('fTheme').style.borderColor='#ff5a5a';$('fTheme').placeholder='教わりたいテーマを入れてください';return}}
+    this.disabled=true;this.textContent='予約中…';
+    google.script.run.withSuccessHandler(function(r){
+      $('bx').innerHTML='<div class="done"><div>予約が完了しました</div><div class="big">'+esc(r.md)+'</div><div>'+esc(r.start)+'〜'+esc(r.end)+'</div><div class="sm" style="margin-top:6px">'+esc(r.place)+(r.pair?'<br>一緒に受ける人：'+esc(r.pair):'')+(r.theme?'<br>人数：'+r.n+'人　料金：1回'+yen(r.fee)+'<br>テーマ：'+esc(r.theme):'')+'<br>予約番号：'+esc(r.id)+'</div></div><button class="go" id="ok">閉じる</button>';
+      $('ok').onclick=function(){$('sheet').style.display='none';load()};
+    }).withFailureHandler(function(e){fail(e);load()}).book(C.cls,s.key,D.current,f,DEV)};
+}
+document.addEventListener('click',function(e){
+  var b=e.target.closest('button');if(!b)return;
+  if(b.id==='reg'){var f={name:$('rName').value,kana:$('rKana').value,grade:$('rGrade').value,team:$('rTeam').value,line:$('rLine').value};
+    if(!f.name.trim()||!f.kana.trim()||!f.team.trim()||!f.line.trim()){fail('すべての項目を入れてください');return}
+    b.disabled=true;google.script.run.withSuccessHandler(function(r){MODE='';CUR=r.code;try{localStorage.setItem('jci_cur',CUR)}catch(x){}load()}).withFailureHandler(function(x){b.disabled=false;fail(x)}).registerMember(f,DEV);return}
+  if(b.id==='toLogin'){MODE='login';render();return}
+  if(b.id==='back'){MODE='';render();return}
+  if(b.id==='login'){b.disabled=true;google.script.run.withSuccessHandler(function(){MODE='';CUR='';load()}).withFailureHandler(function(x){b.disabled=false;fail(x)}).loginMember($('lName').value,$('lCode').value,DEV);return}
+  if(b.id==='addKid'){MODE='reg';$('main').innerHTML=regForm(false);return}
+  if(b.dataset.kid){CUR=b.dataset.kid;TAB=0;try{localStorage.setItem('jci_cur',CUR)}catch(x){}load();return}
+  if(b.dataset.tab!==undefined){TAB=Number(b.dataset.tab);render();return}
+  if(b.dataset.key){var C=D.classes[TAB];var s=C.slots.filter(function(x){return x.key===b.dataset.key})[0];if(s&&s.open)form(C,s);return}
+  if(b.dataset.cancel){var mm=(D.mine||[]).filter(function(x){return x.id===b.dataset.cancel})[0]||{};
+    $('bx').innerHTML='<h3>この予約を取り消しますか？</h3><div class="sm"><b>'+esc(mm.md||'')+' '+esc(mm.start||'')+'〜'+esc(mm.end||'')+'</b>　'+esc(mm.cls||'')+'</div><div class="sm">'+esc(mm.name||'')+'　'+esc(mm.place||'')+'</div>'+
+      '<button class="go" id="cxGo" data-cx="'+esc(b.dataset.cancel)+'">取り消す</button><button class="cl" id="cxNo">やめる</button>';
+    $('sheet').style.display='flex';return}
+  if(b.id==='cxNo'){$('sheet').style.display='none';return}
+  if(b.id==='cxGo'){b.disabled=true;b.textContent='取り消し中…';google.script.run.withSuccessHandler(function(){
+      $('bx').innerHTML='<div class="done"><div>予約を取り消しました</div></div><button class="go" id="cxOk">閉じる</button>'}).withFailureHandler(function(x){$('sheet').style.display='none';fail(x);load()}).cancelBooking(b.dataset.cx,DEV);return}
+  if(b.id==='cxOk'){$('sheet').style.display='none';load();return}
+});
+/* LINE（LIFF）から開いたら、LINEの確認・ログイン・日程の読み込みを1回の通信で */
+function showPending(){$('main').innerHTML='<div class="card wait"><div class="ic">⏳</div><b>登録内容を確認中です</b><p class="help">スクールで確認が終わると、ここから予約できるようになります。<br>しばらくしてから開き直してください。</p></div>'}
+function relogin(){try{if(sessionStorage.getItem('jci_relogin')){sessionStorage.removeItem('jci_relogin');load();return}sessionStorage.setItem('jci_relogin','1')}catch(e){}
+  try{liff.logout()}catch(e){}liff.login({redirectUri:location.href})}
+function boot(){
+  if(typeof liff==='undefined'){load();return}
   liff.init({liffId:LIFF_ID}).then(function(){
-    if(!liff.isLoggedIn()){liff.login({redirectUri:location.href});return}
-    if(!liff.getIDToken()){relogin();return}
-    return post({action:'line'}).then(handle);
-  }).catch(function(e){console.error(e);fail('LINEの確認ができませんでした。')});
-})();
-</script>
-</body>
-</html>
+    if(!liff.isLoggedIn()){if(liff.isInClient()){liff.login({redirectUri:location.href})}else load();return}
+    var tk=liff.getIDToken();if(!tk){relogin();return}
+    return api({action:'boot',idToken:tk,device:DEV,cur:CUR}).then(function(r){
+      if(r.status==='token_error'){relogin();return}
+      try{sessionStorage.removeItem('jci_relogin')}catch(e){}
+      if(r.status==='pending'){showPending();return}
+      if(!r.data){load();return}
+      D=r.data;if(D.current){CUR=D.current;try{localStorage.setItem('jci_cur',CUR)}catch(e){}}
+      if(r.status==='need_link'&&!D.members){LINEFIRST=true;MODE='login'}
+      render();
+    });
+  }).catch(function(e){console.error(e);load()});
+}
+boot();
+</script></body></html>
