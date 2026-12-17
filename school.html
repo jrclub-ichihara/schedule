@@ -92,14 +92,15 @@ function switchKid(id){CUR=id;TAB=0;try{localStorage.setItem('jci_cur',CUR)}catc
   D=c;render();busy(true);var my=++REQ;google.script.run.withSuccessHandler(function(d){if(my!==REQ||CUR!==id)return;setD(d);if(!$('sheet')||$('sheet').style.display!=='flex')render()}).withFailureHandler(function(){}).getBookingData(DEV,id)}
 function gradeOpts(){return D.grades.map(function(g){return '<option>'+g+'</option>'}).join('')}
 function regForm(first){
-  return '<div class="card"><h3>'+(first?'はじめに選手を登録してください':'きょうだいを追加')+'</h3><p class="help">登録した内容をスクールで確認してから、予約ページが見られるようになります（クラスは学年から決まります）。</p>'+
+  var top=(LINEFIRST&&first)?'<div class="card" style="border:3px solid #f5c400"><h3>すでにスクールの会員の方</h3><p class="help">これまで予約ページを使っていた方は、登録し直す必要はありません。下のボタンから、選手の名前と会員コードを入れてください。</p><button class="go" id="toLogin">すでに会員の方（会員コードをお持ちの方）はこちら</button></div>':'';
+  return top+'<div class="card"><h3>'+(first?(LINEFIRST?'はじめてスクールを利用する方（新規登録）':'はじめに選手を登録してください'):'きょうだいを追加')+'</h3><p class="help">登録した内容をスクールで確認してから、予約ページが見られるようになります（クラスは学年から決まります）。</p>'+
   '<label>選手の名前</label><input type="text" id="rName" placeholder="例：市原 太郎">'+
   '<label>ふりがな</label><input type="text" id="rKana" placeholder="例：いちはら たろう">'+
   '<label>学年</label><select id="rGrade">'+gradeOpts()+'</select>'+
   '<label>所属チーム</label><input type="text" id="rTeam">'+
   '<label>保護者のLINE名（ご連絡用）</label><input type="text" id="rLine">'+
   '<button class="go" id="reg">登録する</button>'+
-  '<button class="lk" id="toLogin">'+(LINEFIRST?'会員コードをお持ちの方はこちら':'すでに登録済みの方（会員コードをお持ちの方）')+'</button>'+(first?'':'<button class="cl" id="back">もどる</button>')+'</div>';
+  ((LINEFIRST&&first)?'':'<button class="lk" id="toLogin">'+(LINEFIRST?'会員コードをお持ちの方はこちら':'すでに登録済みの方（会員コードをお持ちの方）')+'</button>')+(first?'':'<button class="cl" id="back">もどる</button>')+'</div>';
 }
 function loginForm(){
   return '<div class="card"><h3>会員コードでログイン</h3>'+(LINEFIRST?'<p class="help" style="color:var(--y);font-weight:700">はじめに1回だけ：選手の名前と会員コードを入れると、このLINEとひもづきます。次からはLINEのメニューから開くだけで予約できます。きょうだいは1人ずつ入れてください。</p>':'')+'<p class="help">別のスマホで登録した方は、登録したときの名前と4桁の会員コードを入れてください。</p><p class="help">会員コードは、登録したスマホの予約ページ（選手名の下）で確認できます。<br>わからない場合は、<b style="color:var(--y)">選手のお名前をLINEで送ってください</b>。お知らせします。</p>'+
