@@ -98,8 +98,9 @@ main{padding:12px 16px 56px!important}
   function toast(t){var e=$('toast');e.textContent=t;e.style.display='block';setTimeout(function(){e.style.display='none'},1800)}
   try{PASS=localStorage.getItem('jrclub_team_pass')||'';ADMIN=localStorage.getItem('jrclub_plan_pass')||''}catch(e){}
   function md(k){return (+k.slice(4,6))+'/'+(+k.slice(6,8))}
-  function init(){google.script.run.withSuccessHandler(function(d){
+  function init(){google.script.run.withSuccessHandler(function ok(d){
     if(d.needPass){$('login').style.display='block';return}
+    if(!d.__s){d.__s=1;google.script.run.withSuccessHandler(function(m){ordShot(d.photos||[],m||{});ok(d)}).withFailureHandler(function(){ok(d)}).getAlbumShots(PASS);return}
     try{localStorage.setItem('jrclub_team_pass',PASS)}catch(e){}
     D=d;if(!d.isAdmin)ADMIN='';$('login').style.display='none';$('body').style.display='block';
     var ys={};d.photos.forEach(function(p){ys[p.fy]=1});var yl=Object.keys(ys).map(Number).sort(function(a,b){return b-a});
@@ -112,6 +113,10 @@ main{padding:12px 16px 56px!important}
   $('go').onclick=function(){PASS=$('pass').value.trim();init()};
   $('yrs').onclick=function(e){var b=e.target.closest('button');if(!b)return;FY=+b.dataset.y;[].forEach.call(this.children,function(x){x.classList.toggle('on',x===b)});CUR=null;render()};
   [].forEach.call(document.querySelectorAll('.tabs button'),function(b){b.onclick=function(){V=b.dataset.v;CUR=null;[].forEach.call(document.querySelectorAll('.tabs button'),function(x){x.classList.toggle('on',x===b)});render()}});
+  /* 撮った時刻がわかる写真どうしは、撮った順に並べかえる（時刻のない今までの写真は今の場所のまま） */
+  function ordShot(L,m){var pos=[],ps=[];L.forEach(function(p,i){if(m[p.id]){pos.push(i);ps.push(p)}});if(ps.length<2)return;
+    var asc=String(L[0].id)<=String(L[L.length-1].id);
+    ps.sort(function(a,b){var x=m[a.id],y=m[b.id];return x<y?(asc?-1:1):x>y?(asc?1:-1):0});pos.forEach(function(k,j){L[k]=ps[j]})}
   function inYear(){return D.photos.filter(function(p){return p.fy===FY})}
   function albums(){var m={};inYear().forEach(function(p){var k=p.ymd+'|'+p.t;(m[k]=m[k]||{ymd:p.ymd,t:p.t,list:[]}).list.push(p)});
     return Object.keys(m).map(function(k){var a=m[k];a.cover=a.list.slice().sort(function(x,y){return (y.c||0)-(x.c||0)||y.s-x.s})[0];return a}).sort(function(a,b){return a.ymd<b.ymd?1:-1})}
