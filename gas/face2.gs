@@ -17,7 +17,8 @@
  *  顔の見分けの計算はこれまでどおりスマホ・PCの中だけ。GASは数字と名前を保存して返すだけです。
  */
 
-const FACE2_RPC = ['getFaceBank', 'setFaceNames', 'setFaceExclude'];
+const FACE2_RPC = ['getFaceBank', 'setFaceNames', 'setFaceExclude', 'getAlbumShots'];
+const ALBUM_SHOT_COL = 12; // アルバムシートの L列：撮った時刻（yyyyMMddHHmmss。わからない写真は空）
 const FACE2_EXTRA_HEAD = ['候補', '自信', '横顔', '顔の幅']; // 顔データシートの G〜J列
 const FACE2_REF_MAX = 20;    // 1人あたりの見本の数（多すぎると古いスマホで重くなる）
 const FACE2_BANK_MAX = 500;  // まとめて名前付けページに出す「名前のない顔」の数（新しい順）
@@ -129,9 +130,14 @@ function saveAlbumPhoto(pass, meta, full, thumb, faces) {
     const file = albumFolder_().createFile(Utilities.newBlob(bytes, 'image/jpeg', id + '.jpg'));
     const tf = thumbFolder_().createFile(Utilities.newBlob(Utilities.base64Decode(thumb.split(',')[1]), 'image/jpeg', id + '_t.jpg'));
     const title = String(meta.title || '').trim().slice(0, 60) || (date.getMonth() + 1) + '/' + date.getDate() + ' の写真';
-    const sh = albumSheet_();
-    sh.getRange(sh.getLastRow() + 1, 1, 1, ALBUM_HEAD.length).setValues([[id, file.getId(), date, title, fiscalYear_(date),
+    const sh = albumSheet_(), row = sh.getLastRow() + 1;
+    sh.getRange(row, 1, 1, ALBUM_HEAD.length).setValues([[id, file.getId(), date, title, fiscalYear_(date),
       String(meta.who || '').trim().slice(0, 30), 'f:' + tf.getId(), Math.round(Number(meta.score) || 0), '公開', new Date(), hash]]);
+    const shot = String(meta.shot || '').replace(/\D/g, '');
+    if (/^\d{14}$/.test(shot) && ALBUM_HEAD.length < ALBUM_SHOT_COL) {
+      if (!sh.getRange(1, ALBUM_SHOT_COL).getValue()) sh.getRange(1, ALBUM_SHOT_COL).setValue('撮影時刻').setFontWeight('bold');
+      sh.getRange(row, ALBUM_SHOT_COL).setNumberFormat('@').setValue(shot);
+    }
     const numOr = (v, lo, hi) => { const x = Number(v); return v === '' || v == null || isNaN(x) ? '' : Math.max(lo, Math.min(hi, x)); };
     const rows = (faces || []).slice(0, 40).filter(f => f && f.d && String(f.c || '').indexOf('data:image/jpeg;base64,') === 0 && String(f.c).length < 12000)
       .map((f, i) => {
@@ -147,6 +153,16 @@ function saveAlbumPhoto(pass, meta, full, thumb, faces) {
 }
 
 /* ===== アルバムページ ===== */
+
+/** 撮った時刻がわかる写真の {写真ID: yyyyMMddHHmmss}（アルバムの中を撮った順に並べるため） */
+function getAlbumShots(pass) {
+  if (!teamPassOk_(pass)) throw new Error('パスコードが違います');
+  const sh = albumSheet_(), last = sh.getLastRow(), m = {};
+  if (last < 2 || sh.getLastColumn() < ALBUM_SHOT_COL) return m;
+  const a = sh.getRange(2, 1, last - 1, 1).getValues(), b = sh.getRange(2, ALBUM_SHOT_COL, last - 1, 1).getValues();
+  a.forEach((r, i) => { const t = String(b[i][0] || '').replace(/\D/g, ''); if (t.length === 14) m[String(r[0])] = t; });
+  return m;
+}
 
 /** アルバムの1枚に写っている顔（候補「◯◯？」も返す） */
 function getPhotoFaces(pass, photoId) {
