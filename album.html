@@ -94,6 +94,8 @@ main{padding:12px 16px 56px!important}
   <script>
   var PRE=(function(){var q=new URLSearchParams(location.search);return {a:(q.get("a")||"").replace(/\D/g,"").slice(0,8),t:(q.get("t")||"").slice(0,60),n:q.get("new")?1:0}})(),PASS='',ADMIN='',D=null,FY=0,V='a',CUR=null,LIST=[],SHOWN=0,IDX=0,TH={},$=function(i){return document.getElementById(i)};
   function upUrl(q){return 'upload.html?x=1'+q}
+  /* いちばん手間が少ないのは「撮影日で自動に分ける」なので、先に出す */
+  var ADDS='<a class="addAlb" href="'+upUrl('')+'" target="_top">📷 写真をアップ（撮影日で自動に分けます）</a><a class="addAlb add2" href="'+upUrl('&new=1')+'" target="_top">＋ 名前を付けて新しいアルバム</a>';
   function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
   function toast(t){var e=$('toast');e.textContent=t;e.style.display='block';setTimeout(function(){e.style.display='none'},1800)}
   try{PASS=localStorage.getItem('jrclub_team_pass')||'';ADMIN=localStorage.getItem('jrclub_plan_pass')||''}catch(e){}
@@ -104,7 +106,7 @@ main{padding:12px 16px 56px!important}
     try{localStorage.setItem('jrclub_team_pass',PASS)}catch(e){}
     D=d;if(!d.isAdmin)ADMIN='';$('login').style.display='none';$('body').style.display='block';
     var ys={};d.photos.forEach(function(p){ys[p.fy]=1});var yl=Object.keys(ys).map(Number).sort(function(a,b){return b-a});
-    if(!yl.length){$('view').innerHTML='<a class="addAlb" href="'+upUrl('&new=1')+'" target="_top">＋ 新しいアルバム</a><div class="empty">まだ写真がありません。<br>上の「＋ 新しいアルバム」から入れてください📸</div>';return}
+    if(!yl.length){$('view').innerHTML=ADDS+'<div class="empty">まだ写真がありません。<br>上の「写真をアップ」から入れてください📸</div>';return}
     FY=yl[0];
     if(PRE.a){var hit=d.photos.filter(function(p){return p.ymd===PRE.a&&(!PRE.t||p.t===PRE.t)});
       if(hit.length){FY=hit[0].fy;var t0=hit[0].t;CUR={t:t0,sub:md(PRE.a),list:d.photos.filter(function(p){return p.ymd===PRE.a&&p.t===t0}),alb:{a:PRE.a,t:t0}}}}
@@ -123,7 +125,7 @@ main{padding:12px 16px 56px!important}
   function render(){
     if(CUR){showList();return}
     if(V==='a'){var al=albums();
-      $('view').innerHTML='<a class="addAlb" href="'+upUrl('&new=1')+'" target="_top">＋ 新しいアルバム</a>'+(al.length?'<div class="albs">'+al.map(function(a,i){return '<div class="alb" data-i="'+i+'"><div class="cv"><img data-id="'+a.cover.id+'"></div><div class="tt"><b>'+esc(a.t)+'</b><small>'+md(a.ymd)+'・'+a.list.length+'枚</small></div></div>'}).join('')+'</div>':'<div class="empty">この年度の写真はまだありません</div>');
+      $('view').innerHTML=ADDS+(al.length?'<div class="albs">'+al.map(function(a,i){return '<div class="alb" data-i="'+i+'"><div class="cv"><img data-id="'+a.cover.id+'"></div><div class="tt"><b>'+esc(a.t)+'</b><small>'+md(a.ymd)+'・'+a.list.length+'枚</small></div></div>'}).join('')+'</div>':'<div class="empty">この年度の写真はまだありません</div>');
       [].forEach.call($('view').querySelectorAll('.alb'),function(el){el.onclick=function(){var a=al[+el.dataset.i];CUR={t:a.t,sub:md(a.ymd),list:a.list,alb:{a:a.ymd,t:a.t}};render()}});
     }else{var cnt={};inYear().forEach(function(p){p.n.forEach(function(n){cnt[n]=(cnt[n]||0)+1})});
       var names=D.roster.map(function(r){return r.name});Object.keys(cnt).forEach(function(n){if(names.indexOf(n)<0)names.push(n)});

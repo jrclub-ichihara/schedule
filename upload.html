@@ -62,20 +62,20 @@ main{padding:12px 16px 56px!important}
     <div class="card" id="login" style="display:none"><label>チームのパスコード</label><input type="password" id="pass" inputmode="numeric"><button class="btn b1" id="go">開く</button></div>
     <div id="body" style="display:none">
       <div class="card">
-        <label>どのアルバムに入れますか？</label>
+        <label id="upTitle">どのアルバムに入れますか？</label>
         <select id="alb"></select>
         <div id="fbBox" style="margin-top:8px"><label>撮影日がわからない写真（LINEから保存した写真など）の入れ先</label><select id="fb"></select></div>
         <div id="newAlb" style="display:none;margin-top:8px"><div class="row"><div><label>日付</label><input type="date" id="nd"></div></div><label style="margin-top:8px">アルバムの名前</label><input type="text" id="nt" placeholder="例）練習試合 vs ○○"></div>
         <label style="margin-top:12px">あなたの名前（任意・アルバムに「○○さんの写真」と出ます）</label><input type="text" id="who" placeholder="例）本田">
         <input type="file" id="file" accept="image/*" multiple style="display:none">
         <button class="btn b1" id="pick">写真を選ぶ（何枚でもOK）</button>
-        <p class="help" style="margin-top:10px">・同じ写真は自動で飛ばします。LINEのアルバムからまとめて保存した写真もそのままどうぞ。<br>・写っている子の顔をこのスマホの中で見分けて、選手ごとに探せるようにします（顔や写真を外のサービスに送ることはありません）。<br>・アップが終わるまで、このページを開いたままにしてください。</p>
+        <p class="help" style="margin-top:10px">・同じ写真は自動で飛ばします。LINEのアルバムからまとめて保存した写真もそのままどうぞ。<br>・写っている子の顔をこのスマホの中で見分けて、選手ごとに探せるようにします（顔や写真を外のサービスに送ることはありません）。<br>・アップが終わるまで、このページを開いたままにしてください（画面は自動で消えないようにします）。</p>
       </div>
-      <div class="card" id="pc" style="display:none"><div class="st" id="st"></div><div class="prog"><i id="bar"></i></div><div class="st" id="st2"></div><div class="ctl" id="ctl"><button class="stop" id="stop">⏹ 残りを中止する</button><button class="undo" id="undo" style="display:none"></button></div><p class="tip" id="tip">待ちの写真をタップすると、その写真だけやめられます</p><div class="grid" id="grid"></div><div id="doneBox" style="display:none"></div></div>
+      <div class="card" id="pc" style="display:none"><div class="st" id="st"></div><div class="prog"><i id="bar"></i></div><div class="st" id="st2"></div><button class="btn b1" id="again" style="display:none"></button><div class="ctl" id="ctl"><button class="stop" id="stop">⏹ 残りを中止する</button><button class="undo" id="undo" style="display:none"></button></div><p class="tip" id="tip">待ちの写真をタップすると、その写真だけやめられます</p><div class="grid" id="grid"></div><div id="doneBox" style="display:none"></div></div>
     </div>
   </main><div class="toast" id="toast"></div>
   <script>
-  var PRE=(function(){var q=new URLSearchParams(location.search);return {a:(q.get("a")||"").replace(/\D/g,"").slice(0,8),t:(q.get("t")||"").slice(0,60),n:q.get("new")?1:0}})(),PASS='',INIT=null,FA=false,FAREADY=null,HASH={},Q=[],DONE=0,TOTAL=0,DUP=0,NG=0,FACES=0,RUN=0,MINE=[],SKIP=0,$=function(i){return document.getElementById(i)};
+  var PRE=(function(){var q=new URLSearchParams(location.search);return {a:(q.get("a")||"").replace(/\D/g,"").slice(0,8),t:(q.get("t")||"").slice(0,60),n:q.get("new")?1:0}})(),PASS='',INIT=null,FA=false,FAREADY=null,HASH={},Q=[],DONE=0,TOTAL=0,DUP=0,NG=0,FACES=0,MINE=[],SKIP=0,$=function(i){return document.getElementById(i)};
   var DEST=null; /* アップした先のアルバム（終わったら「アルバムを見る」に使う） */
   function toast(t){var e=$('toast');e.textContent=t;e.style.display='block';setTimeout(function(){e.style.display='none'},2000)}
   function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -124,8 +124,12 @@ main{padding:12px 16px 56px!important}
     while(sw/2>=W*1.4){var t=document.createElement('canvas');t.width=Math.round(sw/2);t.height=Math.round(sh/2);var tx=t.getContext('2d');tx.imageSmoothingEnabled=true;tx.imageSmoothingQuality='high';tx.drawImage(src,0,0,t.width,t.height);if(src!==im)free(src);src=t;sw=t.width;sh=t.height}
     var c=document.createElement('canvas');c.width=W;c.height=H;var x=c.getContext('2d');x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(src,0,0,W,H);if(src!==im)free(src);return c}
   /* 選んだ写真を撮った時刻の順に（時刻がわからない写真は選んだ順の場所のまま） */
-  function shotOf(f){return new Promise(function(res){var r=new FileReader();r.onload=function(){res(exifDate(r.result))};r.onerror=function(){res('')};r.readAsArrayBuffer(f.slice(0,262144))})}
-  async function byShot(fs){var sh=await Promise.all(fs.map(shotOf)),k=fs.map(function(f,i){return {f:f,s:sh[i].length===14?sh[i]:'',i:i}}),j=0;
+  function rd(b){return new Promise(function(res){var r=new FileReader();r.onload=function(){res(r.result)};r.onerror=function(){res(new ArrayBuffer(0))};r.readAsArrayBuffer(b)})}
+  /* HEIC の中の撮影時刻：「Exif」の目印のあとは JPEG と同じ形なので、JPEG の頭を付けて同じ読み方をする */
+  function heicDate(buf){var u=new Uint8Array(buf);for(var i=0;i<u.length-20;i++){if(u[i]===0x45&&u[i+1]===0x78&&u[i+2]===0x69&&u[i+3]===0x66&&!u[i+4]&&!u[i+5]&&((u[i+6]===0x49&&u[i+7]===0x49)||(u[i+6]===0x4D&&u[i+7]===0x4D))){
+      var n=Math.min(65000,u.length-i),o=new Uint8Array(n+6);o.set([0xFF,0xD8,0xFF,0xE1,(n+2)>>8,(n+2)&255]);o.set(u.subarray(i,i+n),6);var d=exifDate(o.buffer);if(d)return d}}return ''}
+  async function shotOf(f){var b=await rd(f.slice(0,262144)),d=exifDate(b);if(d)return d;if(!await isHeic(f))return '';return heicDate(b)||heicDate(await rd(f))}
+  async function byShot(fs){var sh=[];for(var a=0;a<fs.length;a+=6)sh=sh.concat(await Promise.all(fs.slice(a,a+6).map(shotOf)));var k=fs.map(function(f,i){return {f:f,s:sh[i].length===14?sh[i]:'',i:i}}),j=0;
     var ws=k.filter(function(x){return x.s}).sort(function(a,b){return a.s<b.s?-1:a.s>b.s?1:a.i-b.i});
     return k.map(function(x){return x.s?ws[j++].f:x.f})}
   function free(c){if(c&&c.getContext){c.width=0;c.height=0}}
@@ -137,12 +141,18 @@ main{padding:12px 16px 56px!important}
     for(var i=0;i<W*H;i++)g[i]=p[i*4]*.3+p[i*4+1]*.59+p[i*4+2]*.11;
     for(var y=1;y<H-1;y++)for(var i=1;i<W-1;i++){var k=y*W+i,l=4*g[k]-g[k-1]-g[k+1]-g[k-W]-g[k+W];s+=l;s2+=l*l;n++}
     free(c);var m=s/n;return s2/n-m*m}
-  function loadImg(f){return new Promise(function(res,rej){var r=new FileReader();r.onload=function(){var buf=r.result,url=URL.createObjectURL(f),im=new Image();
-    im.onload=function(){res({im:im,ex:exifDate(buf),url:url})};im.onerror=function(){rej(new Error('読めない写真'))};im.src=url};r.onerror=rej;r.readAsArrayBuffer(f.slice(0,262144))})}
-  async function work(f,cell){
+  /* HEIC（iPhone・一部の Android の写真）を開けない端末では、変換の部品を読んでこの端末の中で JPEG にする（写真は外に送らない） */
+  var HEICP=null;function heicLib(){if(!HEICP)HEICP=new Promise(function(res,rej){var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/heic-to@1.6.7/dist/iife/heic-to.js';s.integrity='sha384-f0j56i/85T2+bZ9Y5sSaw7lvxHImEr3LuncAm2tNkfvJdhfcNBPj7ES//QWvXCYC';s.crossOrigin='anonymous';s.onload=function(){res(window.HeicTo)};s.onerror=function(){HEICP=null;rej(new Error('写真の変換の部品を読めませんでした'))};document.head.appendChild(s)});return HEICP}
+  function isHeic(f){return f.slice(4,12).text().then(function(t){return /^ftyp(hei|hev|mif1|msf1)/.test(t)}).catch(function(){return false})}
+  function openImg(b){return new Promise(function(res,rej){var url=URL.createObjectURL(b),im=new Image();im.onload=function(){res({im:im,url:url})};im.onerror=function(){URL.revokeObjectURL(url);rej(new Error('この写真は開けませんでした'))};im.src=url})}
+  async function loadImg(f){var ex=await shotOf(f),o;
+    try{o=await openImg(f)}catch(e){if(!await isHeic(f))throw e;var H=await heicLib();o=await openImg(await (H.heicTo||H)({blob:f,type:'image/jpeg',quality:0.95}))}
+    o.ex=ex;return o}
+  /* 1枚を小さくして、顔をさがして、送る形にする（送るのは send） */
+  async function prep(it){var f=it.f,cell=it.cell;
     var o=await loadImg(f),im=o.im,W0=im.naturalWidth||im.width;
-    var full=canvasOf(im,2400);im.src='';URL.revokeObjectURL(o.url);var h=aHash(full);
-    if(HASH[h]){DUP++;cell.className='dup';cell.querySelector('span').textContent='同じ写真';free(full);return}
+    var full=canvasOf(im,3000);im.src='';URL.revokeObjectURL(o.url);var h=aHash(full);
+    if(HASH[h]){free(full);return null}
     HASH[h]=1;try{
     var thumb=canvasOf(full,480),faces=[],score=Math.min(60,Math.round(Math.sqrt(sharp(full))*2));
     if(FA){try{
@@ -161,39 +171,62 @@ main{padding:12px 16px 56px!important}
     else if(sel==='new'){ymd=$('nd').value.replace(/-/g,'');title=$('nt').value.trim()}
     else if(sel==='auto'){ymd=o.ex.slice(0,8)||$('fb').value||today();var s=INIT.sugg.filter(function(x){return x.ymd===ymd})[0];title=s?md(ymd)+' '+s.title:''}
     else{ymd=sel;var s2=INIT.sugg.filter(function(x){return x.ymd===sel})[0];title=s2?md(sel)+' '+s2.title:''}
-    if(sel!=='auto')DEST={a:ymd,t:title};
-    var fullData=jpeg(full,3900000,0.88).split(',')[1],thumbData=jpeg(thumb,60000,0.8);var pv=cell.querySelector('img');if(pv)pv.src=thumbData;free(full);free(thumb);
-    var r=await new Promise(function(res,rej){google.script.run.withSuccessHandler(res).withFailureHandler(rej)
-      .saveAlbumPhoto(PASS,{ymd:ymd,title:title,who:$('who').value.trim(),score:score,hash:h,shot:o.ex.length===14?o.ex:''},fullData,thumbData,faces)});
+    if(sel!=='auto')DEST={a:ymd,t:title};else if(!o.ex&&!$('fb').value)NODATE++;
+    var fullData=jpeg(full,5400000,0.9).split(',')[1],thumbData=jpeg(thumb,60000,0.8);var pv=cell.querySelector('img');if(pv)pv.src=thumbData;free(full);free(thumb);
     }catch(err){delete HASH[h];free(full);throw err}
-    if(r&&r.dup){DUP++;cell.className='dup';cell.querySelector('span').textContent='同じ写真';return}
-    if(r&&r.id){MINE.push(r.id);cell.dataset.id=r.id}
-    cell.className='ok';cell.querySelector('span').textContent=faces.length?'顔'+faces.length:'OK';
-  }
-  function draw(){$('st').innerHTML='<b>'+DONE+'</b> / '+TOTAL+' 枚 完了'+(DONE<TOTAL?'　アップ中…':'　おわりました🎉')+(SKIP?'　（'+SKIP+'枚やめました）':'');
+    return {h:h,n:faces.length,args:[{ymd:ymd,title:title,who:$('who').value.trim(),score:score,hash:h,shot:o.ex.length===14?o.ex:''},fullData,thumbData,faces]}}
+  function wait(ms){return new Promise(function(r){setTimeout(r,ms)})}
+  function online(){return navigator.onLine===false?new Promise(function(r){window.addEventListener('online',r,{once:true})}):Promise.resolve()}
+  /* 返事がないまま止まらないように、2分半で見切ってやり直す（もし届いていても、サーバーが「同じ写真」と気づくので二重には入らない） */
+  function post(a){return new Promise(function(res,rej){var t=setTimeout(function(){rej(new Error('電波が弱く、時間切れになりました'))},SENDMS);
+    google.script.run.withSuccessHandler(function(r){clearTimeout(t);res(r)}).withFailureHandler(function(e){clearTimeout(t);rej(e)}).saveAlbumPhoto(PASS,a[0],a[1],a[2],a[3])})}
+  var SENDMS=150000,WAITS=[3000,10000,20000];
+  function why(e){var m=String(e&&e.message||e);return /Failed to fetch|Load failed|NetworkError|network/i.test(m)?'電波が切れました':/JSON|Unexpected|ロック|Lock|lock|timed? ?out/i.test(m)?'混み合っています':m.slice(0,120)}
+  async function send(it){var p=it.p,sp=it.cell.querySelector('span'),r;
+    for(var k=0;;k++){sp.textContent=k?'再送中':'送信中';
+      try{r=await post(p.args);break}catch(e){it.sent=1;LIM=1; /* うまくいかないときは1枚ずつに落とす */
+        if(k>=WAITS.length||/パスコード|大きすぎ|形式/.test(String(e&&e.message||e)))throw e;
+        sp.textContent='電波待ち';await wait(WAITS[k]);await online()}}
+    if(r&&r.dup&&!it.sent){same(it);return}
+    if(r&&r.id){MINE.push(r.id);HOF[r.id]=p.h;it.cell.dataset.id=r.id}
+    it.cell.className='ok';sp.textContent=p.n?'顔'+p.n:'OK'}
+  function same(it){DUP++;it.cell.className='dup';it.cell.querySelector('span').textContent='同じ写真'}
+  function draw(){$('st').innerHTML='<b>'+(DONE<TOTAL?DONE:DONE-NG)+'</b> / '+TOTAL+' 枚 完了'+(DONE<TOTAL?'　アップ中…':NG?'　⚠️ '+NG+'枚は入っていません':'　おわりました🎉')+(SKIP?'　（'+SKIP+'枚やめました）':'');
     $('stop').style.display=DONE<TOTAL&&Q.length?'':'none';$('tip').style.display=Q.length?'':'none';
+    var ag=$('again');ag.style.display=FAILED.length&&DONE>=TOTAL?'':'none';ag.textContent='🔁 失敗した'+FAILED.length+'枚をもう一度送る';
     var ub=$('undo');ub.style.display=MINE.length?'':'none';ub.textContent='↩ 今アップした'+MINE.length+'枚を取り消す';
     var dn=$('doneBox');if(dn){if(TOTAL&&DONE>=TOTAL){var u='album.html?x=1'+(DEST&&DEST.a?'&a='+DEST.a+'&t='+encodeURIComponent(DEST.t||''):'');
       dn.innerHTML='<a class="btn b1" href="'+u+'" target="_top" style="display:block;text-align:center;text-decoration:none;margin-top:12px">📸 アルバムを見る ›</a>';dn.style.display='block'}else dn.style.display='none'}
-    $('st2').textContent=(FA?'見つけた顔 '+FACES+'　':'（顔の見分けは使えませんでした）　')+(DUP?'同じ写真 '+DUP+'枚は飛ばしました　':'')+(NG?'失敗 '+NG+'枚'+(LASTERR?'（理由：'+LASTERR+'）':''):'');
+    $('st2').textContent=(FA?'見つけた顔 '+FACES+'　':'（顔の見分けは使えませんでした）　')+(DUP?'同じ写真 '+DUP+'枚は飛ばしました　':'')+(NG?'失敗 '+NG+'枚'+(LASTERR?'（理由：'+LASTERR+'）':''):'')+(NODATE?'　撮影日がわからない写真 '+NODATE+'枚は、今日の日付に入れました':'');
     $('bar').style.width=(TOTAL?DONE/TOTAL*100:0)+'%'}
-  var LASTERR='',BIG=false;
-  function pump(){while(RUN<(BIG?1:2)&&Q.length){var it=Q.shift();RUN++;
-    work(it.f,it.cell).catch(function(e){return new Promise(function(r){setTimeout(r,3000)}).then(function(){return work(it.f,it.cell)})})
-      .catch(function(e){NG++;LASTERR=String(e&&e.message||e).slice(0,120);it.cell.className='ng';it.cell.title=LASTERR;it.cell.querySelector('span').textContent='失敗'}).then(function(){RUN--;DONE++;draw();pump()})}}
+  var LASTERR='',NODATE=0,PREP=0,SEND=0,READY=[],FAILED=[],HOF={},LIM=3;
+  /* 準備（縮める・顔さがし）は1枚ずつ、送るのは同時に3枚まで。待っている間も次の準備が進む。スマホのメモリがいっぱいにならないよう、ためるのは2枚まで */
+  function pump(){
+    while(SEND<LIM&&READY.length){(function(it){SEND++;send(it).then(function(){it.p=null;fin()},function(e){delete HASH[it.p.h];it.p=null;bad(it,e)}).then(function(){SEND--;pump()})})(READY.shift())}
+    if(!PREP&&Q.length&&READY.length<2){PREP++;var it=Q.shift();it.cell.querySelector('span').textContent='準備中';
+      prep(it).catch(function(){return wait(1000).then(function(){return prep(it)})}).then(function(p){if(p){it.p=p;READY.push(it);it.cell.querySelector('span').textContent='送信待ち'}else{same(it);fin()}},function(e){bad(it,e)}).then(function(){PREP--;pump()})}
+    if(DONE>=TOTAL)awake(false)}
+  function fin(){DONE++;draw()}
+  function bad(it,e){NG++;FAILED.push(it);LASTERR=why(e);it.cell.className='ng';it.cell.title=LASTERR;it.cell.querySelector('span').textContent='失敗';fin()}
+  $('again').onclick=function(){var L=FAILED;FAILED=[];if(!L.length)return;NG-=L.length;DONE-=L.length;LASTERR='';LIM=2;
+    L.forEach(function(it){it.cell.className='';it.cell.querySelector('span').textContent='待ち';Q.push(it)});awake(true);draw();pump()};
+  /* アップ中は画面を消さない（iPhone・Android とも、画面が消えると通信が止まるため） */
+  var WL=null,WANT=false;function awake(on){WANT=on;if(!on){if(WL){WL.release().catch(function(){});WL=null}return}
+    if(!WL&&navigator.wakeLock&&document.visibilityState==='visible')navigator.wakeLock.request('screen').then(function(w){if(!WANT){w.release();return}WL=w;w.addEventListener('release',function(){WL=null})}).catch(function(){})}
+  document.addEventListener('visibilitychange',function(){if(WANT&&document.visibilityState==='visible')awake(true)});
   $('pick').onclick=function(){if($('alb').value==='new'&&!$('nt').value.trim()){alert('アルバムの名前を入れてください');return}$('file').click()};
   $('file').onchange=async function(){var fs=[].slice.call(this.files);this.value='';if(!fs.length)return;
-    $('pc').style.display='block';$('st').textContent='準備中…';await FAREADY;fs=await byShot(fs);
+    $('pc').style.display='block';$('st').textContent='準備中…';awake(true);await Promise.race([FAREADY,wait(30000)]);fs=await byShot(fs);
     fs.forEach(function(f){var cell=document.createElement('div');cell.innerHTML='<span>待ち</span>';
       var im=document.createElement('img');im.alt='';cell.insertBefore(im,cell.firstChild);
       $('grid').insertBefore(cell,$('grid').firstChild);var it={f:f,cell:cell};Q.push(it);
       cell.onclick=function(){var k=Q.indexOf(it);if(k<0)return;Q.splice(k,1);TOTAL--;SKIP++;cell.className='cx';cell.querySelector('span').textContent='やめた';draw()}});
-    if(fs.some(function(f){return f.size>5e6}))BIG=true;TOTAL+=fs.length;draw();pump()};
+    TOTAL+=fs.length;draw();pump()};
   $('stop').onclick=function(){var n=Q.length;if(!n)return;Q.forEach(function(it){it.cell.className='cx';it.cell.querySelector('span').textContent='やめた'});Q=[];TOTAL-=n;SKIP+=n;draw()};
   $('undo').onclick=function(){if(!MINE.length)return;if(!confirm('今アップした'+MINE.length+'枚をアルバムから取り消しますか？'))return;
     var stopN=Q.length;if(stopN){$('stop').onclick()}
     var ids=MINE.slice();$('undo').disabled=true;$('undo').textContent='取り消し中…';
-    google.script.run.withSuccessHandler(function(n){MINE=MINE.filter(function(x){return ids.indexOf(x)<0});
+    google.script.run.withSuccessHandler(function(n){MINE=MINE.filter(function(x){return ids.indexOf(x)<0});ids.forEach(function(x){delete HASH[HOF[x]]}); /* 取り消した写真は、もう一度入れられるように */
       [].forEach.call($('grid').querySelectorAll('div[data-id]'),function(c){if(ids.indexOf(c.dataset.id)>=0){c.className='cx';c.querySelector('span').textContent='取り消し'}});
       $('undo').disabled=false;draw();alert(n+'枚をアルバムから取り消しました')}).withFailureHandler(function(e){$('undo').disabled=false;draw();alert(e.message||e)}).hideMyUploads(PASS,ids)};
   window.addEventListener('beforeunload',function(e){if(DONE<TOTAL){e.preventDefault();e.returnValue=''}});

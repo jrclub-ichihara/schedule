@@ -122,17 +122,23 @@ function saveAlbumPhoto(pass, meta, full, thumb, faces) {
   if (bytes.length > 4 * 1024 * 1024) throw new Error('写真が大きすぎます');
   const hash = String(meta.hash || '').slice(0, 80);
   const ex = {}; faceExclude_().forEach(n => { ex[n] = 1; });
+  if (albHasHash_(hash)) return { dup: true };
+  // 写真のファイルを作るのは時間がかかるので、鍵（ロック）の外でやる。何人かが同時に上げても待ち切れにならないように（2026/12）
+  let id = Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyMMddHHmmss') + Math.floor(Math.random() * 900 + 100);
+  const file = albumFolder_().createFile(Utilities.newBlob(bytes, 'image/jpeg', id + '.jpg'));
+  const tf = thumbFolder_().createFile(Utilities.newBlob(Utilities.base64Decode(thumb.split(',')[1]), 'image/jpeg', id + '_t.jpg'));
+  const drop = () => [file, tf].forEach(f => { try { f.setTrashed(true); } catch (e) {} });
   const lock = LockService.getScriptLock();
-  lock.waitLock(30000);
+  let saved = false;
   try {
-    if (hash) { const sh0 = albumSheet_(), l0 = sh0.getLastRow(); if (l0 >= 2 && sh0.getRange(2, 11, l0 - 1, 1).getValues().some(r => String(r[0]) === hash)) return { dup: true }; }
-    const id = Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyMMddHHmmss') + Math.floor(Math.random() * 900 + 100);
-    const file = albumFolder_().createFile(Utilities.newBlob(bytes, 'image/jpeg', id + '.jpg'));
-    const tf = thumbFolder_().createFile(Utilities.newBlob(Utilities.base64Decode(thumb.split(',')[1]), 'image/jpeg', id + '_t.jpg'));
+    lock.waitLock(30000);
+    if (albHasHash_(hash)) return { dup: true }; // 待っている間に同じ写真が入った
     const title = String(meta.title || '').trim().slice(0, 60) || (date.getMonth() + 1) + '/' + date.getDate() + ' の写真';
     const sh = albumSheet_(), row = sh.getLastRow() + 1;
+    if (row > 2) { const ids = {}; sh.getRange(2, 1, row - 2, 1).getValues().forEach(r => { ids[String(r[0])] = 1; }); while (ids[id]) id = String(Number(id) + 1); } // 同じ番号を避ける
     sh.getRange(row, 1, 1, ALBUM_HEAD.length).setValues([[id, file.getId(), date, title, fiscalYear_(date),
       String(meta.who || '').trim().slice(0, 30), 'f:' + tf.getId(), Math.round(Number(meta.score) || 0), '公開', new Date(), hash]]);
+    saved = true;
     const shot = String(meta.shot || '').replace(/\D/g, '');
     if (/^\d{14}$/.test(shot) && ALBUM_HEAD.length < ALBUM_SHOT_COL) {
       if (!sh.getRange(1, ALBUM_SHOT_COL).getValue()) sh.getRange(1, ALBUM_SHOT_COL).setValue('撮影時刻').setFontWeight('bold');
@@ -149,7 +155,45 @@ function saveAlbumPhoto(pass, meta, full, thumb, faces) {
       });
     if (rows.length) { face2Head_(); const fs = faceSheet_(); fs.getRange(fs.getLastRow() + 1, 1, rows.length, rows[0].length).setValues(rows); }
     return { id };
-  } finally { lock.releaseLock(); }
+  } finally {
+    // 鍵を返す前に書きこみを確定させる（しないと、次の人が同じ行に上書きすることがある）
+    try { SpreadsheetApp.flush(); } finally { lock.releaseLock(); }
+    if (saved) albBump_(); else drop(); // 一覧の覚えを捨てるのは、書いたあと。入らなかった写真のファイルは残さない
+  }
+}
+
+/** 同じ写真（重複チェックの値）が、もう入っているか */
+function albHasHash_(hash) {
+  if (!hash) return false;
+  const sh = albumSheet_(), last = sh.getLastRow();
+  return last >= 2 && sh.getRange(2, 11, last - 1, 1).getValues().some(r => String(r[0]) === hash);
+}
+
+/**
+ * 写真アップページ：今アップした写真を取り消す（コード.gs と同じ。3時間以内だけ・「非表示」にする）
+ *  取り消した写真は重複チェックの値に印を付けて、もう一度（別のアルバムなどへ）入れられるようにする。
+ *  係・コーチが非表示にした写真（hideAlbumPhoto）は、今までどおり入れ直せない
+ */
+function hideMyUploads(pass, ids) {
+  if (!teamPassOk_(pass)) throw new Error('パスコードが違います');
+  const want = {}; (ids || []).slice(0, 500).forEach(i => { want[String(i)] = 1; });
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  let n = 0;
+  try {
+    const sh = albumSheet_(), last = sh.getLastRow();
+    if (last < 2) return 0;
+    const idv = sh.getRange(2, 1, last - 1, 1).getValues(), st = sh.getRange(2, 9, last - 1, 3).getValues(); // 状態・登録日時・重複チェック
+    const lim = Date.now() - 3 * 3600 * 1000;
+    idv.forEach((r, i) => {
+      const t = st[i][1] instanceof Date ? st[i][1].getTime() : 0;
+      if (!want[String(r[0])] || t < lim || st[i][0] === '非表示') return;
+      st[i][0] = '非表示'; if (st[i][2]) st[i][2] = 'x' + st[i][2]; n++;
+    });
+    if (n) { sh.getRange(2, 9, last - 1, 1).setValues(st.map(r => [r[0]])); sh.getRange(2, 11, last - 1, 1).setValues(st.map(r => [r[2]])); }
+  } finally { try { SpreadsheetApp.flush(); } finally { lock.releaseLock(); } }
+  albBump_();
+  return n;
 }
 
 /* ===== アルバムページ ===== */
